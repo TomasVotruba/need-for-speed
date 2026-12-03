@@ -162,10 +162,6 @@ for proj in "${PROJECTS[@]}"; do
         PS_PHP_BIN="$PHP_BIN"; PS_VENDOR="$TOOLS/phpstan/vendor/bin/phpstan"
     fi
     for tool in "${GROUP_TOOLS[@]}"; do
-        # Rector only ships a config for Laravel; skip it elsewhere instead of erroring
-        if [ "$tool" = rector ] && [ ! -f rector.php ]; then
-            echo ">>> $proj: skip $(tool_display "$tool") (no rector.php)"; continue
-        fi
         # PHPStan has no install for PHP 5.6 (setup.sh tried); skip it instead of erroring
         if [ "$tool" = phpstan ] && [ ! -f "$PS_VENDOR" ]; then
             echo ">>> $proj: skip PHPStan (not installable on this PHP)"; continue
