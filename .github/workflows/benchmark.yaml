@@ -70,53 +70,6 @@ jobs:
                       multi-nikic-${{ matrix.version }}.txt
 
 
-    z7zmey-php-parser-dev:
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v4
-
-            - uses: actions/setup-go@v5
-              with:
-                  go-version: stable
-
-            - name: Clone + install Laravel corpus
-              run: |
-                  git clone --depth 1 https://github.com/laravel/framework laravel
-                  composer install --no-interaction --no-progress --ignore-platform-reqs --working-dir=laravel
-                  # drop intentionally-broken PHP fixtures that crash some parsers
-                  rm -rf laravel/tests
-                  find laravel/vendor -depth -type d -name tests -exec rm -rf {} +
-
-            - run: go build -o z7zmey-php-parser-dev .
-              working-directory: z7zmey-php-parser-dev
-
-            - name: Run benchmark (timed + memory)
-              working-directory: z7zmey-php-parser-dev
-              run: |
-                  bench() {
-                    total=0
-                    for i in $(seq 1 5); do
-                      start=$(date +%s%3N)
-                      "$@" > /dev/null
-                      end=$(date +%s%3N)
-                      total=$((total + end - start))
-                    done
-                    echo $((total / 5))
-                  }
-                  # peak resident set size (MB) of a single direct binary run
-                  mem() {
-                    /usr/bin/time -v "$@" 2>mem.log > /dev/null
-                    awk '/Maximum resident set size/{printf "%d", $NF/1024}' mem.log
-                  }
-                  echo "z7zmey/php-parser|$(bench taskset -c 0 make run)|$(mem taskset -c 0 ./z7zmey-php-parser-dev ../laravel)" > ../single-z7zmey.txt
-                  echo "z7zmey/php-parser|$(bench make run)|$(mem ./z7zmey-php-parser-dev ../laravel)" > ../multi-z7zmey.txt
-
-            - uses: actions/upload-artifact@v4
-              with:
-                  name: duration-z7zmey-php-parser-dev
-                  path: |
-                      single-z7zmey.txt
-                      multi-z7zmey.txt
 
     rector-php-parser-in-go:
         runs-on: ubuntu-latest
@@ -289,30 +242,6 @@ jobs:
                     echo '```'
                   } | tee -a "$GITHUB_STEP_SUMMARY"
 
-
-    dump-z7zmey:
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v4
-
-            - uses: actions/setup-go@v5
-              with:
-                  go-version: stable
-
-            - run: go build -o z7zmey-php-parser-dev .
-              working-directory: z7zmey-php-parser-dev
-
-            - name: Dump sample class AST
-              working-directory: z7zmey-php-parser-dev
-              run: |
-                  {
-                    echo "## z7zmey/php-parser — sample class AST"
-                    echo ""
-                    echo '```'
-                    make dump
-                    echo '```'
-                  } | tee -a "$GITHUB_STEP_SUMMARY"
-
     dump-rector:
         runs-on: ubuntu-latest
         steps:
@@ -384,7 +313,6 @@ jobs:
         runs-on: ubuntu-latest
         needs:
             - nikic-php-parser
-            - z7zmey-php-parser-dev
             - rector-php-parser-in-go
             - mago-syntax
             - rector-php-parser-in-rust
@@ -421,7 +349,6 @@ jobs:
         runs-on: ubuntu-latest
         needs:
             - nikic-php-parser
-            - z7zmey-php-parser-dev
             - rector-php-parser-in-go
             - mago-syntax
             - rector-php-parser-in-rust

@@ -20,11 +20,8 @@ Each subproject parses the same corpus and reports timing.
 ### Layout
 
 - `nikic-PHP-Parser/` - PHP, `nikic/php-parser` v5. Composer project. Also pulls `mpdf/mpdf` (legacy; not used by the bench).
-- `z7zmey-php-parser-dev/` - Go, `z7zmey/php-parser` v0.7.2.
 - `rector-php-parser-in-go/` - Go, `rectorphp/php-parser-in-go` v0.1.0 (z7zmey lineage re-extracted; new API `parser.Parse([]byte, conf.Config{Version})` + `dumper.NewDumper(w).Dump(node)`).
 - `rector-php-parser-in-rust/` - Rust, `rectorphp/php-parser-in-rust` as a git dependency pinned to a commit (no tagged release). Modes `parallel|single|dump`, same shape as `mago-syntax/`.
-
-The tagged `z7zmey-php-parser/` variant was removed - only the dev one is kept.
 
 ### How a benchmark works
 
@@ -35,7 +32,6 @@ The tagged `z7zmey-php-parser/` variant was removed - only the dev one is kept.
 ### Gotchas
 
 - `nikic/bench.php` uses `(new ParserFactory)->createForNewestSupportedVersion()` - the v4 `create(PREFER_PHP7)` API was removed in v5.
-- `z7zmey/php-parser` v0.7.2 changed the API - `php7.NewParser([]byte, version)` and `GetPath()` was removed (the bench prints the file path itself). Older `bytes.Reader`-based code will not compile.
 - Built Go binaries and `vendor/` are gitignored.
 
 ### CI
@@ -43,7 +39,7 @@ The tagged `z7zmey-php-parser/` variant was removed - only the dev one is kept.
 `.github/workflows/benchmark.yaml`: push to `main`, pull requests, cron every 12h.
 
 - One job per parser. Each runs `make run` **10 times**, averages the wall-clock ms, measures peak RSS (via `/usr/bin/time -v` on a single direct binary run - wrapping the binary, not `make`), and uploads it as a `duration-*` artifact (`Label|ms|mem_mb` format).
-- One `dump-*` job per parser parses the single fixture `sample-class.php` (repo root) via `make dump` and prints the node tree to `$GITHUB_STEP_SUMMARY`. These need no corpus (no clone/prune) - just build the tool. Each `make dump` target calls the parser's dump entrypoint: nikic uses `dump.php`; z7zmey takes a `-dump <file>` flag; mago uses a `dump <file>` mode arg (prints `{program:#?}`).
+- One `dump-*` job per parser parses the single fixture `sample-class.php` (repo root) via `make dump` and prints the node tree to `$GITHUB_STEP_SUMMARY`. These need no corpus (no clone/prune) - just build the tool. Each `make dump` target calls the parser's dump entrypoint: nikic uses `dump.php`; rector-go takes a `-dump <file>` flag; mago uses a `dump <file>` mode arg (prints `{program:#?}`).
 - The `summary` job downloads all artifacts, collects them with `find` (not a glob - files may be nested per artifact), sorts ascending, and renders a fixed-width table (`column -t`) into `$GITHUB_STEP_SUMMARY` (also `tee`'d to the job log).
 
 ### Editing the timing table
