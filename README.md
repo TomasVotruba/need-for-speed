@@ -81,7 +81,7 @@ tools, so it runs Laravel only, as a single run on its own CI job capped at 10 m
 
 | Version | Cold (s) | Hot (s) | Peak mem (MB) |
 |---------|---------:|--------:|--------------:|
-| 2.8.1 | 46.48 | 45.38 | 1050 |
+| 2.9.2 | 32.61 | 28.85 | 1049 |
 
 Single run, so treat the numbers as indicative rather than median-stable; absolute values are host-dependent (GitHub Actions `ubuntu-latest`, 4 vCPU).
 
