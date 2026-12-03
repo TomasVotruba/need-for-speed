@@ -65,7 +65,7 @@ jobs:
           name: rows-${{ matrix.group }}
           path: results/rows-${{ matrix.group }}.md
 
-  # Rector is heavier than the other tools, so it runs Laravel only (no Symfony) as a single
+  # Rector is heavier than the other tools, so it runs on the current Laravel only, as a single
   # run on its own job capped at 10 minutes.
   bench-rector:
     runs-on: ubuntu-latest

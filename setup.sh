@@ -18,9 +18,9 @@ COMPOSER_BIN="$(command -v composer)"
 # The parallel CI jobs set it so each installs only what it benchmarks; frameworks always clone.
 SETUP_TOOLS="${SETUP_TOOLS:-mago phpstan ecs php-cs-fixer rector}"
 want() { case " $SETUP_TOOLS " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
-# SETUP_PROJECTS limits which frameworks to clone+install (laravel symfony laravel74 laravel56).
-# The Rector job sets it to "laravel" so its CI leg stays small (no Symfony clone/install).
-SETUP_PROJECTS="${SETUP_PROJECTS:-laravel symfony laravel74 laravel56}"
+# SETUP_PROJECTS limits which frameworks to clone+install (laravel laravel74 laravel56).
+# The Rector job sets it to "laravel" so its CI leg stays small.
+SETUP_PROJECTS="${SETUP_PROJECTS:-laravel laravel74 laravel56}"
 want_project() { case " $SETUP_PROJECTS " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 mkdir -p "$TOOLS" "$ROOT/projects"
@@ -123,7 +123,6 @@ clone_project() {
 }
 
 if want_project laravel;   then clone_project laravel https://github.com/laravel/framework.git; fi
-if want_project symfony;   then clone_project symfony https://github.com/symfony/symfony.git; fi
 if want_project laravel74; then clone_project laravel74 https://github.com/laravel/framework.git 8.x "${PHP74_BIN:-$PHP_BIN}"; fi
 # Laravel 5.4 is the last line supporting PHP 5.6; its deps resolve against a pinned 5.6 platform
 if want_project laravel56; then clone_project laravel56 https://github.com/laravel/framework.git 5.4 "$PHP_BIN" 5.6.40; fi
