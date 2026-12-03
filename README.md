@@ -13,11 +13,9 @@ Inspired by [php-toolchain-benchmarks](https://github.com/carthage-software/php-
 
 Speed comparison of PHP code-quality tools on real framework source:
 static analysis with **[PHPStan](https://phpstan.org/)** (PHP) vs **[Mago](https://github.com/carthage-software/mago)** (Rust),
-and coding-standard checks with **[ECS](https://github.com/ecsphp/ecs)**
-in both engines - the PHP engine (`check`) and the bundled Go binary (`check --blink`) -
+and coding-standard checks with **[ECS](https://github.com/ecsphp/ecs)** (its Go binary, `check --blink`)
 plus **[PHP-CS-Fixer](https://github.com/PHP-CS-Fixer/PHP-CS-Fixer)** (the fixer ECS wraps),
-and automated refactoring with **[Rector](https://github.com/rectorphp/rector)** run at two pinned
-versions - **2.7.0** and **2.8.1** - to compare the two releases on an identical workload.
+and automated refactoring with **[Rector](https://github.com/rectorphp/rector)**.
 PHPStan, Mago, ECS and PHP-CS-Fixer run against Laravel and Symfony `src/`; Rector is heavier, so it
 runs against Laravel `src/` only, as a single run on its own CI job capped at 10 minutes.
 
@@ -26,7 +24,7 @@ runs against Laravel `src/` only, as a single run on its own CI job capped at 10
 PHP 8.4, all tools pinned to 24 threads/processes, median of 3 runs.
 PHPStan at level 8; Mago `analyze` with strict toggles (Mago has no numeric levels); ECS and PHP-CS-Fixer at PER-CS;
 Rector (`process --dry-run`) with its dead-code, code-quality, type-declaration and all PHP-version sets.
-**Cold** = fresh run; **Hot** = immediate re-run (PHPStan, ECS and PHP-CS-Fixer reuse a result cache; Mago and ECS `--blink` keep none).
+**Cold** = fresh run; **Hot** = immediate re-run (PHPStan and PHP-CS-Fixer reuse a result cache; Mago and ECS keep none).
 Measured in CI on GitHub Actions `ubuntu-latest` (4 vCPU) by the `Benchmark` workflow, so the run is
 reproducible in one environment - the 24-thread pinning oversubscribes the 4 cores, so absolute numbers
 run higher than on a many-core host, but tools compare fairly against each other.
@@ -38,13 +36,11 @@ run higher than on a many-core host, but tools compare fairly against each other
 |---------|------:|------|---------|---------:|--------:|
 | Laravel 13.35 | 1742 | PHPStan | 2.3.1 | 25.87 | **1.07** |
 | Laravel 13.35 | 1742 | Mago | 1.55.0 | **1.51** |  |
-| Laravel 13.35 | 1742 | ECS | 13.3.4 | 11.26 | 10.34 |
-| Laravel 13.35 | 1742 | ECS --blink | 13.3.4 | **0.59** |  |
+| Laravel 13.35 | 1742 | ECS | 13.3.4 | **0.59** |  |
 | Laravel 13.35 | 1742 | PHP-CS-Fixer | 3.95.27 | 12.88 | 11.89 |
 | Symfony 8.2 | 12247 | PHPStan | 2.3.1 | 114.63 | 3.37 |
 | Symfony 8.2 | 12247 | Mago | 1.55.0 | 5.28 |  |
-| Symfony 8.2 | 12247 | ECS | 13.3.4 | 110.92 | 62.99 |
-| Symfony 8.2 | 12247 | ECS --blink | 13.3.4 | 4.70 |  |
+| Symfony 8.2 | 12247 | ECS | 13.3.4 | 4.70 |  |
 | Symfony 8.2 | 12247 | PHP-CS-Fixer | 3.95.27 | 125.80 | 79.08 |
 <!-- AUTO:static-php84 end -->
 
@@ -55,52 +51,30 @@ run higher than on a many-core host, but tools compare fairly against each other
 |---------|------:|------|---------|---------:|--------:|
 | Laravel 8.83 | 1084 | PHPStan | 2.3.1 | 27.62 | **1.01** |
 | Laravel 8.83 | 1084 | Mago | 1.55.0 | **0.39** |  |
-| Laravel 8.83 | 1084 | ECS | 13.3.4 | 6.38 | 5.56 |
-| Laravel 8.83 | 1084 | ECS --blink | 13.3.4 | **0.36** |  |
+| Laravel 8.83 | 1084 | ECS | 13.3.4 | **0.36** |  |
 | Laravel 8.83 | 1084 | PHP-CS-Fixer | 3.95.27 | 7.52 | 6.82 |
 <!-- AUTO:static-php74 end -->
 
-Mago is ~20x faster than PHPStan on a cold run (Symfony 114.6s -> 5.3s). PHPStan's cache - now via the
-Turbo extension - makes the hot re-run near-instant on both frameworks (Laravel 25.9s -> 1.1s, Symfony
-114.6s -> 3.4s), while Mago keeps no cache so its cold and hot runs match. Mago trades memory for speed -
-it holds `vendor/` in memory, so peak RSS runs ~2-3x higher.
+- **PHPStan vs Mago** - Mago is ~20x faster cold (Symfony 114.6s -> 5.3s). PHPStan's Turbo cache makes
+  the hot re-run near-instant (Symfony 3.4s). Mago keeps no cache and uses ~2-3x more memory.
+- **ECS** - runs the Go binary (`--blink`, now the default engine). It keeps no cache and is the fastest
+  tool overall (Laravel 0.59s, Symfony 4.70s).
+- **PHP-CS-Fixer** - same PER-CS rules in PHP: Symfony 125.8s cold, 79.1s hot. On Symfony the config also
+  enables the 9 risky rules its `@php-cs-fixer-ignore` annotations require.
+- **PHP 7.4 rows** - Laravel 8.x, the last line supporting PHP 7.4. PHPStan runs under `php7.4`, the other
+  tools under `php8.4` against the 7.4 code. Not comparable to the 8.4 rows - smaller `src/`.
 
-ECS runs the same PER-CS rules through two engines. The Go binary (`--blink`) is ~20x faster than
-the PHP engine (Symfony 110.9s -> 4.7s) and, like Mago, trades memory for speed - it loads sources
-into memory, so peak RSS jumps while the PHP engine stays lean. ECS's PHP-engine cache mainly helps
-on Symfony (110.9s -> 63.0s); on the small Laravel `src/` the parallel startup dominates, so hot and
-cold roughly match. `--blink` keeps no cache, so its cold and hot runs match.
+#### Rector (Laravel)
 
-PHP-CS-Fixer is the fixer ECS wraps, so its PHP-engine numbers land in the same ballpark as ECS's
-(Symfony 125.8s cold, Laravel ~13s). Its cache helps most on Symfony (125.8s -> 79.1s). On Symfony the config
-also enables the 9 risky rules that Symfony's own `@php-cs-fixer-ignore` annotations reference - without
-them PHP-CS-Fixer refuses to run; they are cheap and do not move the timing.
-
-Note the coding-standard rows use PER-CS, which is broader than PSR-12 - so these numbers run higher
-than an equivalent PSR-12 pass, and under PER-CS the ECS `--blink` Go binary is the fastest tool overall
-(Laravel 0.59s, Symfony 4.70s cold), edging out Mago.
-
-The PHP 7.4 rows use **Laravel 8.x** (the last line supporting PHP 7.4; current Laravel needs 8.2+).
-PHPStan runs under `php7.4` and Mago targets 7.4, so these are a real 7.4 pass. They are not directly
-comparable to the 8.4 rows - different Laravel version and a smaller `src/` (1084 vs 1742 files). Mago is
-a standalone Rust binary, so the PHP runtime does not affect it. The Laravel 8.x project installs under
-`php7.4` with `require-dev` dropped, so Composer resolves 7.4-compatible dependency versions (its 8.x dev
-tools need php8); ECS and PHP-CS-Fixer run the checker under `php8.4` against the 7.4 code.
-
-#### Rector 2.7.0 vs 2.8.1 (Laravel)
-
-Rector is run at two pinned versions on an identical workload - `process --dry-run` over Laravel `src/`
+Rector runs `process --dry-run` over Laravel `src/`
 with its dead-code, code-quality, type-declaration and all PHP-version sets. It is heavier than the other
 tools, so it runs Laravel only, as a single run on its own CI job capped at 10 minutes.
 
 | Version | Cold (s) | Hot (s) | Peak mem (MB) |
 |---------|---------:|--------:|--------------:|
-| 2.7.0 | 128.19 | 123.99 | 1406 |
 | 2.8.1 | 46.48 | 45.38 | 1050 |
 
-2.8.1 runs the same workload ~2.75x faster than 2.7.0 (128.2s -> 46.5s) while holding a lower peak
-memory (1406 MB -> 1050 MB). Single run per version, so treat the numbers as indicative rather than
-median-stable; absolute values are host-dependent (GitHub Actions `ubuntu-latest`, 4 vCPU).
+Single run, so treat the numbers as indicative rather than median-stable; absolute values are host-dependent (GitHub Actions `ubuntu-latest`, 4 vCPU).
 
 ### Run
 
@@ -124,8 +98,7 @@ Needs `php8.4` (plus `php7.4` for the Laravel 8.x rows), `composer`, `git`, `cur
 | [PHP-CS-Fixer](https://github.com/PHP-CS-Fixer/PHP-CS-Fixer) | 3.95.27 | 2026-09-22 | 7.4 (`php: ^7.4\|^8.0`) |
 <!-- AUTO:versions end -->
 
-Rector is pinned at **2.7.0** and **2.8.1** (not auto-bumped) so the two releases can be compared on an
-identical workload - its rows share the `Rector` label and differ only by the version column.
+Rector is pinned at **2.8.1** (not auto-bumped).
 
 Not a scientific benchmark: the tools run different checks and numbers are host-dependent.
 

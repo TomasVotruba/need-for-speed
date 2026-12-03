@@ -66,7 +66,7 @@ jobs:
           path: results/rows-${{ matrix.group }}.md
 
   # Rector is heavier than the other tools, so it runs Laravel only (no Symfony) as a single
-  # run on its own job capped at 10 minutes - the 2.7 vs 2.8 A/B on one framework.
+  # run on its own job capped at 10 minutes.
   bench-rector:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -103,7 +103,7 @@ jobs:
       - name: Print Rector time + memory to the summary
         run: |
           {
-            echo "### Rector 2.7.0 vs 2.8.1 (Laravel src/, single run)"
+            echo "### Rector (Laravel src/, single run)"
             echo '```'
             echo "timing rows:"
             cut -f2- results/rows-rector.md

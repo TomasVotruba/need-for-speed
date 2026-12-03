@@ -2,7 +2,7 @@
 
 This repo holds two benchmark suites:
 
-- **Static analyzers and code modifiers** - PHPStan / Mago / ECS / PHP-CS-Fixer / Rector (Laravel only, pinned at 2.7.0 and 2.8.1) on framework `src/` (`setup.sh` + `bench.sh`, `configs/`, `results/`).
+- **Static analyzers and code modifiers** - PHPStan / Mago / ECS / PHP-CS-Fixer / Rector (Laravel only, pinned at 2.8.1) on framework `src/` (`setup.sh` + `bench.sh`, `configs/`, `results/`).
 - **PHP parsing** - raw parser speed on a full Laravel corpus (per-parser subproject dirs + `benchmark.yaml`).
 
 ## Result tables (static analyzers and code modifiers)
@@ -10,7 +10,7 @@ This repo holds two benchmark suites:
 In the result tables (README.md and `results/results.md`), bold any `Cold (s)` or `Hot (s)`
 value under 2 seconds, e.g. `**1.07**`. Values of 2s or more stay plain.
 
-Cacheless tools (Mago, ECS --blink) keep no cache, so cold == hot. Show one value in the
+Cacheless tools (Mago, ECS - always run with `--blink`) keep no cache, so cold == hot. Show one value in the
 `Cold (s)` cell and leave the `Hot (s)` cell blank.
 
 ## PHP parser benchmarks

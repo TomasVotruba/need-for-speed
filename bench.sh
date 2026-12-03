@@ -8,8 +8,8 @@ RESULTS="$ROOT/results"
 RUNS="${RUNS:-3}"
 # BENCH_PROJECTS limits which frameworks to bench; the Rector job sets it to "laravel".
 read -ra PROJECTS <<< "${BENCH_PROJECTS:-laravel symfony laravel74}"
-# BENCH_GROUP picks which tools to run: phpstan | mago | ecs (ecs + ecs-blink) | php-cs-fixer |
-# rector (both pinned versions) | all.
+# BENCH_GROUP picks which tools to run: phpstan | mago | ecs | php-cs-fixer |
+# rector | all.
 # ROWS_ONLY=1 writes just table rows (prefixed with a sort key) to results/rows-<group>.md,
 # for the parallel CI jobs that a merge step stitches back together.
 BENCH_GROUP="${BENCH_GROUP:-all}"
@@ -17,10 +17,10 @@ ROWS_ONLY="${ROWS_ONLY:-0}"
 case "$BENCH_GROUP" in
     phpstan)      GROUP_TOOLS=(phpstan) ;;
     mago)         GROUP_TOOLS=(mago) ;;
-    ecs)          GROUP_TOOLS=(ecs ecs-blink) ;;
+    ecs)          GROUP_TOOLS=(ecs) ;;
     php-cs-fixer) GROUP_TOOLS=(php-cs-fixer) ;;
-    rector)       GROUP_TOOLS=(rector27 rector28) ;;
-    all)          GROUP_TOOLS=(phpstan mago ecs ecs-blink php-cs-fixer rector27 rector28) ;;
+    rector)       GROUP_TOOLS=(rector) ;;
+    all)          GROUP_TOOLS=(phpstan mago ecs php-cs-fixer rector) ;;
     *) echo "unknown BENCH_GROUP: $BENCH_GROUP" >&2; exit 1 ;;
 esac
 # PHPStan phar needs PHP 8.x; prefer php8.4 when the default php is older.
@@ -58,7 +58,7 @@ bench() {
     local times=() rss_max=0
     for _ in $(seq "$RUNS"); do
         # cold mode: wipe the PHP engines' result caches before each run
-        # (Mago and ECS `--blink` keep none)
+        # (Mago and ECS keep none)
         if [ "$mode" = cold ] && [ "$tool" = phpstan ]; then rm -rf .phpstan-cache; fi
         if [ "$mode" = cold ] && [ "$tool" = php-cs-fixer ]; then rm -f .php-cs-fixer.cache; fi
         if [ "$tool" = phpstan ]; then
@@ -66,22 +66,14 @@ bench() {
         elif [ "$tool" = mago ]; then
             t=$(run_once "$TMP/rss" "$TOOLS/mago" analyze)
         elif [ "$tool" = ecs ]; then
-            # PHP engine: clear the result cache on cold, reuse it on hot
-            if [ "$mode" = cold ]; then
-                t=$(run_once "$TMP/rss" "$PHP_BIN" "$TOOLS/ecs/vendor/bin/ecs" check --no-progress-bar --clear-cache)
-            else
-                t=$(run_once "$TMP/rss" "$PHP_BIN" "$TOOLS/ecs/vendor/bin/ecs" check --no-progress-bar)
-            fi
-        elif [ "$tool" = ecs-blink ]; then
             # the ecs-go Go binary, keeps no cache (cold == hot)
             t=$(run_once "$TMP/rss" "$PHP_BIN" "$TOOLS/ecs/vendor/bin/ecs" check --blink --no-progress-bar --clear-cache)
-        elif [ "$tool" = rector27 ] || [ "$tool" = rector28 ]; then
+        elif [ "$tool" = rector ]; then
             # rector --dry-run makes no changes; cold clears its cache, hot reuses it
-            [ "$tool" = rector27 ] && rdir=rector27 || rdir=rector28
             if [ "$mode" = cold ]; then
-                t=$(run_once "$TMP/rss" "$PHP_BIN" "$TOOLS/$rdir/vendor/bin/rector" process --dry-run --no-progress-bar --clear-cache)
+                t=$(run_once "$TMP/rss" "$PHP_BIN" "$TOOLS/rector/vendor/bin/rector" process --dry-run --no-progress-bar --clear-cache)
             else
-                t=$(run_once "$TMP/rss" "$PHP_BIN" "$TOOLS/$rdir/vendor/bin/rector" process --dry-run --no-progress-bar)
+                t=$(run_once "$TMP/rss" "$PHP_BIN" "$TOOLS/rector/vendor/bin/rector" process --dry-run --no-progress-bar)
             fi
         else
             # php-cs-fixer: cold wiped the cache above, hot reuses .php-cs-fixer.cache
@@ -101,15 +93,14 @@ tool_display() {
         phpstan) echo "PHPStan" ;;
         mago) echo "Mago" ;;
         ecs) echo "ECS" ;;
-        ecs-blink) echo "ECS --blink" ;;
         php-cs-fixer) echo "PHP-CS-Fixer" ;;
-        rector27|rector28) echo "Rector" ;;
+        rector) echo "Rector" ;;
     esac
 }
 tool_rank() {
     case "$1" in
-        phpstan) echo 1 ;; mago) echo 2 ;; ecs) echo 3 ;; ecs-blink) echo 4 ;; php-cs-fixer) echo 5 ;;
-        rector27) echo 6 ;; rector28) echo 7 ;;
+        phpstan) echo 1 ;; mago) echo 2 ;; ecs) echo 3 ;; php-cs-fixer) echo 5 ;;
+        rector) echo 6 ;;
     esac
 }
 # project_label prints "Laravel 12.33" / "Symfony 7.4" from the framework's own VERSION constant
@@ -128,10 +119,9 @@ tool_version() {
     case "$1" in
         phpstan) "$PS_PHP_BIN" "$PS_VENDOR" --version ;;
         mago) "$TOOLS/mago" --version ;;
-        ecs|ecs-blink) "$PHP_BIN" "$TOOLS/ecs/vendor/bin/ecs" --version ;;
+        ecs) "$PHP_BIN" "$TOOLS/ecs/vendor/bin/ecs" --version ;;
         php-cs-fixer) "$PHP_BIN" "$TOOLS/php-cs-fixer/vendor/bin/php-cs-fixer" --version ;;
-        rector27) "$PHP_BIN" "$TOOLS/rector27/vendor/bin/rector" --version ;;
-        rector28) "$PHP_BIN" "$TOOLS/rector28/vendor/bin/rector" --version ;;
+        rector) "$PHP_BIN" "$TOOLS/rector/vendor/bin/rector" --version ;;
     esac | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1
 }
 
@@ -172,21 +162,21 @@ for proj in "${PROJECTS[@]}"; do
     fi
     for tool in "${GROUP_TOOLS[@]}"; do
         # Rector only ships a config for Laravel; skip it elsewhere instead of erroring
-        if [[ "$tool" == rector* ]] && [ ! -f rector.php ]; then
+        if [ "$tool" = rector ] && [ ! -f rector.php ]; then
             echo ">>> $proj: skip $(tool_display "$tool") (no rector.php)"; continue
         fi
         echo ">>> $proj: $(tool_display "$tool")"
         read -r cold mem_c < <(bench "$tool" cold)
         read -r hot mem_h < <(bench "$tool" hot)
-        # cacheless tools (Mago, ECS --blink) keep no cache, so cold == hot - show one value, blank the Hot cell
+        # cacheless tools (Mago, ECS) keep no cache, so cold == hot - show one value, blank the Hot cell
         case "$tool" in
-            mago|ecs-blink) hot="" ;;
+            mago|ecs) hot="" ;;
         esac
         ver=$(tool_version "$tool")
         # cacheless tools: blank the hot memory too, matching the blanked hot time
         mem_hot="$mem_h"
         case "$tool" in
-            mago|ecs-blink) mem_hot="" ;;
+            mago|ecs) mem_hot="" ;;
         esac
         row="| $label | $files | $(tool_display "$tool") | $ver | $cold | $hot |"
         if [ "$ROWS_ONLY" = 1 ]; then
