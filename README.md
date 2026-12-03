@@ -3,7 +3,7 @@
 Speed comparisons of the PHP toolchain on real framework source, in two groups:
 
 - **[Static analyzers and code modifiers](#static-analyzers-and-code-modifiers)** - PHPStan, Mago, ECS, PHP-CS-Fixer and Rector checking/fixing/upgrading Laravel and Symfony `src/`.
-- **[PHP parsing](#php-parsing)** - raw parser speed (nikic, php-ast, Go parsers, Rust parsers) over a full Laravel corpus.
+- **[PHP parsing](#php-parsing)** - raw parser speed (nikic, Go parsers, Rust parsers) over a full Laravel corpus.
 
 Inspired by [php-toolchain-benchmarks](https://github.com/carthage-software/php-toolchain-benchmarks), kept minimal.
 
@@ -115,7 +115,6 @@ Each parser walks the same corpus - a freshly cloned [Laravel framework](https:/
 | Subproject | Parser | Language |
 |---|---|---|
 | `nikic-PHP-Parser` | [nikic/php-parser](https://github.com/nikic/PHP-Parser) v5.9 | PHP |
-| `ext-ast` | [php-ast](https://github.com/nikic/php-ast) extension | PHP (C ext) |
 | `z7zmey-php-parser-dev` | [z7zmey/php-parser](https://github.com/z7zmey/php-parser) | Go |
 | `rector-php-parser-in-go` | [rectorphp/php-parser-in-go](https://github.com/rectorphp/php-parser-in-go) | Go |
 | `rector-php-parser-in-rust` | [rectorphp/php-parser-in-rust](https://github.com/rectorphp/php-parser-in-rust) | Rust |
@@ -131,10 +130,9 @@ Each run produces two tables - every parser pinned to a single core, vs all runn
 ```
 Rank | Parser                        | Avg (5 runs) | vs slowest
    1 | mago-syntax (single-threaded) |     1,19 s    |      25.8x
-   2 | ext-ast                       |     1,93 s    |      15.9x
-   3 | z7zmey/php-parser             |     3,55 s    |       8.6x
-   4 | rectorphp/php-parser-in-go    |     6,02 s    |       5.1x
-   5 | nikic/php-parser (v5.9)       |    30,65 s    |       1.0x
+   2 | z7zmey/php-parser             |     3,55 s    |       8.6x
+   3 | rectorphp/php-parser-in-go    |     6,02 s    |       5.1x
+   4 | nikic/php-parser (v5.9)       |    30,65 s    |       1.0x
 ```
 <!-- AUTO:parser-single end -->
 
@@ -144,10 +142,9 @@ Rank | Parser                        | Avg (5 runs) | vs slowest
 ```
 Rank | Parser                     | Avg (5 runs) | vs slowest
    1 | mago-syntax (parallel)     |     0,57 s    |      56.7x
-   2 | ext-ast                    |     2,00 s    |      16.1x
-   3 | z7zmey/php-parser          |     2,49 s    |      12.9x
-   4 | rectorphp/php-parser-in-go |     4,78 s    |       6.7x
-   5 | nikic/php-parser (v5.9)    |    32,05 s    |       1.0x
+   2 | z7zmey/php-parser          |     2,49 s    |      12.9x
+   3 | rectorphp/php-parser-in-go |     4,78 s    |       6.7x
+   4 | nikic/php-parser (v5.9)    |    32,05 s    |       1.0x
 ```
 <!-- AUTO:parser-all end -->
 
@@ -160,7 +157,7 @@ Timings come from shared GitHub-hosted runners - good for rough ranking, not pre
 **Core count matters.** The `ubuntu-latest` standard runner has only **4 vCPUs** (16 GB RAM). How each parser reacts to extra cores:
 
 - **`mago-syntax (parallel)`** - the only one that actually parses files across cores. Scales **~2.1x** (1193->565 ms) and stays fastest in absolute terms.
-- **`nikic`, `ext-ast`** - single-threaded PHP. Single-core and all-core numbers match.
+- **`nikic`** - single-threaded PHP. Single-core and all-core numbers match.
 - **`z7zmey`, `rectorphp/php-parser-in-go`** - parse sequentially, but the Go runtime (GC, scheduler, sysmon) uses extra cores anyway, so pinning to one core (`taskset -c 0`) slows them down. The speedup tracks `GOMAXPROCS`, not the workload - neither does any parallel parsing:
     - `z7zmey` is pure Go with less heap churn, so its gain is small (**~1.4x**: 3553->2485 ms).
     - `rectorphp/php-parser-in-go` shares the z7zmey lineage and behaves similarly (**~1.25x**: 6017->4780 ms).

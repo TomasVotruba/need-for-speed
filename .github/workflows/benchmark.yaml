@@ -69,52 +69,6 @@ jobs:
                       single-nikic-${{ matrix.version }}.txt
                       multi-nikic-${{ matrix.version }}.txt
 
-    ext-ast:
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v4
-
-            - uses: shivammathur/setup-php@v2
-              with:
-                  php-version: 8.4
-                  extensions: ast
-                  coverage: none
-
-            - name: Clone + install Laravel corpus
-              run: |
-                  git clone --depth 1 https://github.com/laravel/framework laravel
-                  composer install --no-interaction --no-progress --ignore-platform-reqs --working-dir=laravel
-                  # drop intentionally-broken PHP fixtures that crash some parsers
-                  rm -rf laravel/tests
-                  find laravel/vendor -depth -type d -name tests -exec rm -rf {} +
-
-            - name: Run benchmark (timed + memory)
-              working-directory: ext-ast
-              run: |
-                  bench() {
-                    total=0
-                    for i in $(seq 1 5); do
-                      start=$(date +%s%3N)
-                      "$@" > /dev/null
-                      end=$(date +%s%3N)
-                      total=$((total + end - start))
-                    done
-                    echo $((total / 5))
-                  }
-                  # peak resident set size (MB) of a single direct binary run
-                  mem() {
-                    /usr/bin/time -v "$@" 2>mem.log > /dev/null
-                    awk '/Maximum resident set size/{printf "%d", $NF/1024}' mem.log
-                  }
-                  echo "ext-ast|$(bench taskset -c 0 make run)|$(mem taskset -c 0 php -d memory_limit=512M bench.php ../laravel)" > ../single-ext-ast.txt
-                  echo "ext-ast|$(bench make run)|$(mem php -d memory_limit=512M bench.php ../laravel)" > ../multi-ext-ast.txt
-
-            - uses: actions/upload-artifact@v4
-              with:
-                  name: duration-ext-ast
-                  path: |
-                      single-ext-ast.txt
-                      multi-ext-ast.txt
 
     z7zmey-php-parser-dev:
         runs-on: ubuntu-latest
@@ -335,27 +289,6 @@ jobs:
                     echo '```'
                   } | tee -a "$GITHUB_STEP_SUMMARY"
 
-    dump-ext-ast:
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v4
-
-            - uses: shivammathur/setup-php@v2
-              with:
-                  php-version: 8.4
-                  extensions: ast
-                  coverage: none
-
-            - name: Dump sample class AST
-              working-directory: ext-ast
-              run: |
-                  {
-                    echo "## ext-ast — sample class AST"
-                    echo ""
-                    echo '```'
-                    make dump
-                    echo '```'
-                  } | tee -a "$GITHUB_STEP_SUMMARY"
 
     dump-z7zmey:
         runs-on: ubuntu-latest
@@ -451,7 +384,6 @@ jobs:
         runs-on: ubuntu-latest
         needs:
             - nikic-php-parser
-            - ext-ast
             - z7zmey-php-parser-dev
             - rector-php-parser-in-go
             - mago-syntax
@@ -489,7 +421,6 @@ jobs:
         runs-on: ubuntu-latest
         needs:
             - nikic-php-parser
-            - ext-ast
             - z7zmey-php-parser-dev
             - rector-php-parser-in-go
             - mago-syntax
