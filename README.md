@@ -107,7 +107,7 @@ Needs `php8.4` (plus `php7.4` for the Laravel 8.x rows), `composer`, `git`, `cur
 | [PHP-CS-Fixer](https://github.com/PHP-CS-Fixer/PHP-CS-Fixer) | 3.95.27 | 2026-09-22 | 7.4 (`php: ^7.4\|^8.0`) |
 <!-- AUTO:versions end -->
 
-Rector is pinned at **2.8.1** (not auto-bumped).
+Rector is pinned at **2.9.2** (not auto-bumped).
 
 Not a scientific benchmark: the tools run different checks and numbers are host-dependent.
 
@@ -123,10 +123,10 @@ Each parser walks the same corpus - a freshly cloned [Laravel framework](https:/
 
 | Subproject | Parser | Language |
 |---|---|---|
-| `nikic-PHP-Parser` | [nikic/php-parser](https://github.com/nikic/PHP-Parser) v5.9 | PHP |
+| `nikic-PHP-Parser` | [nikic/php-parser](https://github.com/nikic/PHP-Parser) v5.10 | PHP |
 | `rector-php-parser-in-go` | [rectorphp/php-parser-in-go](https://github.com/rectorphp/php-parser-in-go) | Go |
 | `rector-php-parser-in-rust` | [rectorphp/php-parser-in-rust](https://github.com/rectorphp/php-parser-in-rust) | Rust |
-| `mago-syntax` | [mago-syntax](https://github.com/carthage-software/mago) v1.50 | Rust |
+| `mago-syntax` | [mago-syntax](https://github.com/carthage-software/mago) v1.62 | Rust |
 
 ### Latest results
 
