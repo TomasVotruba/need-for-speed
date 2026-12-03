@@ -104,5 +104,3 @@ Parse time of every `.php` file in [Laravel framework](https://github.com/larave
 <!-- AUTO:parser-all end -->
 
 Measured in CI on GitHub Actions `ubuntu-latest` (4 vCPU). Run locally with `make run` in any subproject.
-
-`make dump` prints each parser's AST of [`sample-class.php`](sample-class.php); CI shows it in the `dump-*` job summaries.
