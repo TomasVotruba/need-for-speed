@@ -1,34 +1,22 @@
 # Results
 
-- Host: `Linux 7.0.0-38-generic`, PHP `8.4.26`
-- PHPStan `2.3.0` (level 8), Mago `1.53.0` (analyze, strict toggles)
-- ECS `13.3.3` (PER-CS): PHP engine (`check`) and Go binary (`check --blink`)
-- PHP-CS-Fixer `3.95.27` (@PER-CS)
-- All pinned to 24 threads/processes. Runs per cell: 3 (median). Time in seconds.
+- Env: GitHub Actions `ubuntu-latest`, PHP 8.4
+- PHPStan level 8; Mago `analyze` with strict toggles; ECS and PHP-CS-Fixer at PER-CS.
+- All pinned to 24 threads/processes. Median of 3 runs (Rector: single run). Time in seconds.
 
 | Project | Files (src) | Tool | Version | Cold (s) | Hot (s) |
 |---------|------------:|------|---------|---------:|--------:|
-| laravel | 1707 | PHPStan | 2.3.0 | 33.75 | **1.69** |
-| laravel | 1707 | Mago | 1.53.0 | **1.04** |  |
-| laravel | 1707 | ECS | 13.3.3 | 10.82 | 11.77 |
-| laravel | 1707 | ECS --blink | 13.3.3 | 2.06 |  |
-| laravel | 1707 | PHP-CS-Fixer | 3.95.27 | 15.89 | 13.55 |
-| symfony | 12098 | PHPStan | 2.3.0 | 173.80 | 151.19 |
-| symfony | 12098 | Mago | 1.53.0 | 4.03 |  |
-| symfony | 12098 | ECS | 13.3.3 | 126.77 | 69.37 |
-| symfony | 12098 | ECS --blink | 13.3.3 | 3.53 |  |
-| symfony | 12098 | PHP-CS-Fixer | 3.95.27 | 147.06 | 93.12 |
-
-## Older PHP: Laravel 8.x on PHP 7.4
-
-PHPStan runs under `php7.4`; Mago targets PHP 7.4. ECS `13.3.3` and PHP-CS-Fixer run under `php8.4`
-(their `vendor/` is platform-locked to the install PHP), checking the 7.4-era source; only the
-analyzed code is 7.4. Median of 3 runs, 24 threads.
-
-| Project | Files (src) | Tool | Version | Cold (s) | Hot (s) |
-|---------|------------:|------|---------|---------:|--------:|
-| laravel8 | 1084 | PHPStan | 2.3.0 | 15.72 | **1.48** |
-| laravel8 | 1084 | Mago | 1.53.0 | **0.35** |  |
-| laravel8 | 1084 | ECS | 13.3.3 | 6.35 | 7.21 |
-| laravel8 | 1084 | ECS --blink | 13.3.3 | **1.20** |  |
-| laravel8 | 1084 | PHP-CS-Fixer | 3.95.27 | 7.83 | 7.21 |
+| Laravel 13.45 | 1761 | PHPStan | 2.3.7 | 18.56 | 1.03 |
+| Laravel 13.45 | 1761 | Mago | 1.62.0 | 1.95 |  |
+| Laravel 13.45 | 1761 | ECS | 13.3.25 | 1.19 |  |
+| Laravel 13.45 | 1761 | PHP-CS-Fixer | 3.95.32 | 16.69 | 15.22 |
+| Laravel 13.45 | 1761 | Rector | 2.9.2 | 53.62 | 49.04 |
+| Laravel 8.83 | 1084 | PHPStan | 2.3.7 | 19.53 | 0.91 |
+| Laravel 8.83 | 1084 | Mago | 1.62.0 | 0.53 |  |
+| Laravel 8.83 | 1084 | ECS | 13.3.25 | 0.72 |  |
+| Laravel 8.83 | 1084 | PHP-CS-Fixer | 3.95.32 | 9.69 | 8.70 |
+| Laravel 8.83 | 1084 | Rector | 2.9.2 | 26.16 | 24.91 |
+| Laravel 5.4 | 734 | Mago | 1.62.0 | 0.32 |  |
+| Laravel 5.4 | 734 | ECS | 13.3.25 | 0.52 |  |
+| Laravel 5.4 | 734 | PHP-CS-Fixer | 3.95.32 | 6.30 | 5.70 |
+| Laravel 5.4 | 734 | Rector | 2.9.2 | 10.45 | 9.02 |

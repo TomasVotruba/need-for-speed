@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Speed comparison: PHPStan vs Mago, analyzing Laravel and Symfony framework source.
+# Speed comparison: PHPStan vs Mago, analyzing Laravel framework source.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 TOOLS="$ROOT/tools"
 RESULTS="$ROOT/results"
 RUNS="${RUNS:-3}"
-# BENCH_PROJECTS limits which frameworks to bench; the Rector job sets it to "laravel".
-read -ra PROJECTS <<< "${BENCH_PROJECTS:-laravel symfony laravel74 laravel56}"
+# BENCH_PROJECTS limits which frameworks to bench.
+read -ra PROJECTS <<< "${BENCH_PROJECTS:-laravel laravel74 laravel56}"
 # BENCH_GROUP picks which tools to run: phpstan | mago | ecs | php-cs-fixer |
 # rector | all.
 # ROWS_ONLY=1 writes just table rows (prefixed with a sort key) to results/rows-<group>.md,
@@ -105,16 +105,13 @@ tool_rank() {
         rector) echo 6 ;;
     esac
 }
-# project_label prints "Laravel 12.33" / "Symfony 7.4" from the framework's own VERSION constant
+# project_label prints "Laravel 12.33" from the framework's own VERSION constant
 project_label() {
     local ver
     case "$1" in
         laravel|laravel74|laravel56)
             ver=$(grep -oE "VERSION = '[0-9]+\.[0-9]+" src/Illuminate/Foundation/Application.php | grep -oE '[0-9]+\.[0-9]+' | head -n1)
             echo "Laravel $ver" ;;
-        symfony)
-            ver=$(grep -oE "VERSION = '[0-9]+\.[0-9]+" src/Symfony/Component/HttpKernel/Kernel.php | grep -oE '[0-9]+\.[0-9]+' | head -n1)
-            echo "Symfony $ver" ;;
     esac
 }
 tool_version() {
@@ -153,7 +150,6 @@ for proj in "${PROJECTS[@]}"; do
     label=$(project_label "$proj")
     case "$proj" in
         laravel)   prank=1 ;;
-        symfony)   prank=2 ;;
         laravel74) prank=3 ;;
         laravel56) prank=4 ;;
     esac
@@ -166,10 +162,6 @@ for proj in "${PROJECTS[@]}"; do
         PS_PHP_BIN="$PHP_BIN"; PS_VENDOR="$TOOLS/phpstan/vendor/bin/phpstan"
     fi
     for tool in "${GROUP_TOOLS[@]}"; do
-        # Rector only ships a config for Laravel; skip it elsewhere instead of erroring
-        if [ "$tool" = rector ] && [ ! -f rector.php ]; then
-            echo ">>> $proj: skip $(tool_display "$tool") (no rector.php)"; continue
-        fi
         # PHPStan has no install for PHP 5.6 (setup.sh tried); skip it instead of erroring
         if [ "$tool" = phpstan ] && [ ! -f "$PS_VENDOR" ]; then
             echo ">>> $proj: skip PHPStan (not installable on this PHP)"; continue
