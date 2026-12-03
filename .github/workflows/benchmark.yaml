@@ -17,8 +17,8 @@ jobs:
         strategy:
             matrix:
                 include:
-                    - version: 5.9.0
-                      label: v5.9
+                    - version: 5.10.0
+                      label: v5.10
         steps:
             - uses: actions/checkout@v4
 

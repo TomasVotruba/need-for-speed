@@ -48,7 +48,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 [[package]]
 name = "php_parser"
 version = "0.1.0"
-source = "git+https://github.com/rectorphp/php-parser-in-rust?rev=6869bda76e69d8c8908c69891812c4bee937facc#6869bda76e69d8c8908c69891812c4bee937facc"
+source = "git+https://github.com/rectorphp/php-parser-in-rust?rev=dc85a6294bca2537e20fa53276775cb79605b9f1#dc85a6294bca2537e20fa53276775cb79605b9f1"
 dependencies = [
  "bumpalo",
  "memchr",

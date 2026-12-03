@@ -10,7 +10,7 @@ path = "src/main.rs"
 
 [dependencies]
 # no tagged release yet, pinned to a commit
-php_parser = { git = "https://github.com/rectorphp/php-parser-in-rust", rev = "6869bda76e69d8c8908c69891812c4bee937facc" }
+php_parser = { git = "https://github.com/rectorphp/php-parser-in-rust", rev = "dc85a6294bca2537e20fa53276775cb79605b9f1" }
 rayon = "1"
 walkdir = "2"
 
