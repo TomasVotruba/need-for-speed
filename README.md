@@ -85,7 +85,7 @@ Needs `php8.4` (plus `php7.4` for the Laravel 8.x rows), `composer`, `git`, `cur
 | [PHP-CS-Fixer](https://github.com/PHP-CS-Fixer/PHP-CS-Fixer) | 3.95.27 | 2026-09-22 | 7.4 (`php: ^7.4\|^8.0`) |
 <!-- AUTO:versions end -->
 
-Rector is pinned at **2.8.1** (not auto-bumped).
+Rector is pinned at **2.9.2** (not auto-bumped).
 
 Not a scientific benchmark: the tools run different checks and numbers are host-dependent.
 
