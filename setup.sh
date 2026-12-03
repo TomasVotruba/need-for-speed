@@ -8,9 +8,7 @@ PHPSTAN_VERSION="${PHPSTAN_VERSION:-2.3.7}"
 MAGO_VERSION="${MAGO_VERSION:-1.62.0}"
 ECS_VERSION="${ECS_VERSION:-13.3.25}"
 PHP_CS_FIXER_VERSION="${PHP_CS_FIXER_VERSION:-3.95.32}"
-# Rector is pinned at two fixed versions on purpose - a 2.7 vs 2.8 A/B, not auto-bumped.
-RECTOR_27_VERSION="${RECTOR_27_VERSION:-2.7.0}"
-RECTOR_28_VERSION="${RECTOR_28_VERSION:-2.8.1}"
+RECTOR_VERSION="${RECTOR_VERSION:-2.8.1}"
 # Frameworks and PHPStan need PHP 8.x; prefer php8.4 when the default php is older.
 PHP_BIN="${PHP_BIN:-$(command -v php8.4 || command -v php)}"
 # php7.4 is used only for the Laravel 8.x / PHP 7.4 PHPStan rows; absent elsewhere.
@@ -65,14 +63,11 @@ if want php-cs-fixer; then
 fi
 
 if want rector; then
-    echo ">>> Installing Rector $RECTOR_27_VERSION and $RECTOR_28_VERSION (runs under php8.4)"
-    for pair in "rector27:$RECTOR_27_VERSION" "rector28:$RECTOR_28_VERSION"; do
-        dir="${pair%%:*}"; ver="${pair#*:}"
-        mkdir -p "$TOOLS/$dir"
-        (cd "$TOOLS/$dir" && COMPOSER_MEMORY_LIMIT=-1 \
-            "$PHP_BIN" "$COMPOSER_BIN" require "rector/rector:$ver" \
-            --no-interaction --no-progress)
-    done
+    echo ">>> Installing Rector $RECTOR_VERSION (runs under php8.4)"
+    mkdir -p "$TOOLS/rector"
+    (cd "$TOOLS/rector" && COMPOSER_MEMORY_LIMIT=-1 \
+        "$PHP_BIN" "$COMPOSER_BIN" require "rector/rector:$RECTOR_VERSION" \
+        --no-interaction --no-progress)
 fi
 
 clone_project() {
