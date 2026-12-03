@@ -26,6 +26,7 @@ TOOL_META = {
     "mago": ("Mago", "https://github.com/carthage-software/mago"),
     "ecs": ("ECS", "https://github.com/ecsphp/ecs"),
     "php-cs-fixer": ("PHP-CS-Fixer", "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer"),
+    "rector": ("Rector", "https://github.com/rectorphp/rector"),
 }
 
 

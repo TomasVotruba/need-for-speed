@@ -17,6 +17,7 @@ TOOLS=(
   "mago|MAGO_VERSION|carthage-software/mago|none - standalone Rust binary"
   "ecs|ECS_VERSION|ecsphp/ecs|7.2 (\`php: >=7.2\`; \`--blink\` Go binary is runtime-independent)"
   "php-cs-fixer|PHP_CS_FIXER_VERSION|PHP-CS-Fixer/PHP-CS-Fixer|7.4 (\`php: ^7.4\\|^8.0\`)"
+  "rector|RECTOR_VERSION|rectorphp/rector|7.4 (\`php: ^7.4\\|^8.0\`)"
 )
 
 # latest <repo> -> "tag_name<TAB>published_date" of the newest non-prerelease release
