@@ -41,7 +41,7 @@ for entry in "${TOOLS[@]}"; do
   [ "$first" = 1 ] || echo "," >> "$OUT"
   first=0
   printf '  "%s": {"version": "%s", "released": "%s", "repo": "%s", "min_php": "%s"}' \
-    "$key" "$version" "$released" "$repo" "$note" >> "$OUT"
+    "$key" "$version" "$released" "$repo" "${note//\\/\\\\}" >> "$OUT"
 done
 echo "" >> "$OUT"
 echo "}" >> "$OUT"
