@@ -91,25 +91,14 @@ def read_durations(durations_dir, prefix):
 
 
 def parser_table(entries):
-    """Render a fastest-first fixed-width ranking (seconds, comma decimal, vs slowest)."""
-    entries = sorted(entries, key=lambda e: e[1])
-    slowest = max(e[1] for e in entries)
-    cols = []
-    for i, (name, ms, _mem) in enumerate(entries, 1):
-        avg = f"{ms / 1000:.2f}".replace(".", ",") + " s"
-        ratio = f"{slowest / ms:.1f}x"
-        cols.append((str(i), name, avg, ratio))
-
-    w_rank = max(len("Rank"), *(len(c[0]) for c in cols))
-    w_name = max(len("Parser"), *(len(c[1]) for c in cols))
-    w_avg = max(len("Avg (5 runs)"), *(len(c[2]) for c in cols))
-    w_ratio = max(len("vs slowest"), *(len(c[3]) for c in cols))
-
-    lines = ["```", f"{'Rank':>{w_rank}} | {'Parser':<{w_name}} | {'Avg (5 runs)':>{w_avg}} | {'vs slowest':>{w_ratio}}"]
-    for rank, name, avg, ratio in cols:
-        lines.append(f"{rank:>{w_rank}} | {name:<{w_name}} | {avg:>{w_avg}} | {ratio:>{w_ratio}}")
-    lines.append("```")
-    return "\n".join(lines)
+    """Render a fastest-first markdown table, same style as the static tables."""
+    out = [
+        "| Parser | Time (s) | Peak mem (MB) |",
+        "|--------|---------:|--------------:|",
+    ]
+    for name, ms, mem in sorted(entries, key=lambda e: e[1]):
+        out.append(f"| {name} | {bold_fast(f'{ms / 1000:.2f}')} | {mem} |")
+    return "\n".join(out)
 
 
 def versions_table(versions):
@@ -149,7 +138,6 @@ def main():
     text = replace_region(text, "static-php74", static_table(php74))
     text = replace_region(text, "static-php56", static_table(php56))
     text = replace_region(text, "versions", versions_table(versions))
-    text = replace_region(text, "parser-single", parser_table(single))
     text = replace_region(text, "parser-all", parser_table(multi))
     open(args.readme, "w", encoding="utf-8").write(text)
 
