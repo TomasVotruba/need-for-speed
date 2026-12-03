@@ -63,19 +63,6 @@ run higher than on a many-core host, but tools compare fairly against each other
 | Laravel 5.4 | 734 | Rector | 2.9.2 | 6.25 | 5.46 |
 <!-- AUTO:static-php56 end -->
 
-- **PHPStan vs Mago** - Mago is ~8x faster cold (Laravel 15.8s -> 1.9s). PHPStan's Turbo cache makes
-  the hot re-run sub-second. Mago keeps no cache and uses ~2-3x more memory.
-- **ECS** - runs the Go binary (`--blink`, now the default engine). It keeps no cache and lands next to
-  Mago (0.6-1.4s), ~6x faster than PHP-CS-Fixer.
-- **PHP-CS-Fixer** - same PER-CS rules in PHP: Laravel 9.5s cold, 8.7s hot.
-- **Rector** - `process --dry-run` with its dead-code, code-quality, type-declaration and PHP-version
-  sets. Single run on its own CI job, so indicative rather than median-stable. Peak memory: 1053 MB
-  (Laravel 13), 667 MB (Laravel 8), 439 MB (Laravel 5.4).
-- **PHP 7.4 rows** - Laravel 8.x, the last line supporting PHP 7.4. PHPStan runs under `php7.4`, the other
-  tools under `php8.4` against the 7.4 code. Not comparable to the 8.4 rows - smaller `src/`.
-- **PHP 5.6 rows** - Laravel 5.4. No PHPStan row - its pinned version needs PHP 7.4+. Other tools run under
-  `php8.4` against the 5.6 code; Composer platform pinned to 5.6, so no `php5.6` binary needed.
-
 ### Run
 
 Needs `php8.4` (plus `php7.4` for the Laravel 8.x rows), `composer`, `git`, `curl`, GNU `time`.
