@@ -4,10 +4,10 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 TOOLS="$ROOT/tools"
-PHPSTAN_VERSION="${PHPSTAN_VERSION:-2.3.1}"
-MAGO_VERSION="${MAGO_VERSION:-1.58.2}"
-ECS_VERSION="${ECS_VERSION:-13.3.8}"
-PHP_CS_FIXER_VERSION="${PHP_CS_FIXER_VERSION:-3.95.27}"
+PHPSTAN_VERSION="${PHPSTAN_VERSION:-2.3.7}"
+MAGO_VERSION="${MAGO_VERSION:-1.62.0}"
+ECS_VERSION="${ECS_VERSION:-13.3.25}"
+PHP_CS_FIXER_VERSION="${PHP_CS_FIXER_VERSION:-3.95.32}"
 # Rector is pinned at two fixed versions on purpose - a 2.7 vs 2.8 A/B, not auto-bumped.
 RECTOR_27_VERSION="${RECTOR_27_VERSION:-2.7.0}"
 RECTOR_28_VERSION="${RECTOR_28_VERSION:-2.8.1}"
@@ -94,6 +94,9 @@ clone_project() {
         (cd "$ROOT/projects/$name" && "$cphp" -r \
             '$j=json_decode(file_get_contents("composer.json"),true);unset($j["require-dev"]);file_put_contents("composer.json",json_encode($j,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES));')
     fi
+    # benchmark corpus is only analyzed, never run - do not let security advisories block the install
+    (cd "$ROOT/projects/$name" && "$cphp" -r \
+        '$j=json_decode(file_get_contents("composer.json"),true);$j["config"]["policy"]["advisories"]["block"]=false;file_put_contents("composer.json",json_encode($j,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES));')
     echo ">>> composer install: $name"
     (cd "$ROOT/projects/$name" && COMPOSER_MEMORY_LIMIT=-1 \
         "$cphp" "$COMPOSER_BIN" install --no-interaction --no-progress --no-scripts $flags)
