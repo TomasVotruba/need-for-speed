@@ -19,10 +19,6 @@ jobs:
                 include:
                     - version: 5.9.0
                       label: v5.9
-                    - version: 5.8.0
-                      label: v5.8
-                    - version: 5.7.0
-                      label: v5.7
         steps:
             - uses: actions/checkout@v4
 
