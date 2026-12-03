@@ -19,7 +19,6 @@ COMPOSER_BIN="$(command -v composer)"
 SETUP_TOOLS="${SETUP_TOOLS:-mago phpstan ecs php-cs-fixer rector}"
 want() { case " $SETUP_TOOLS " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # SETUP_PROJECTS limits which frameworks to clone+install (laravel laravel74 laravel56).
-# The Rector job sets it to "laravel" so its CI leg stays small.
 SETUP_PROJECTS="${SETUP_PROJECTS:-laravel laravel74 laravel56}"
 want_project() { case " $SETUP_PROJECTS " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
@@ -116,10 +115,7 @@ clone_project() {
     cp "$ROOT/configs/$name/mago.toml" "$ROOT/projects/$name/mago.toml"
     cp "$ROOT/configs/$name/ecs.php" "$ROOT/projects/$name/ecs.php"
     cp "$ROOT/configs/$name/.php-cs-fixer.dist.php" "$ROOT/projects/$name/.php-cs-fixer.dist.php"
-    # Rector only benches Laravel, so only configs/laravel/ ships a rector.php - copy it when present.
-    if [ -f "$ROOT/configs/$name/rector.php" ]; then
-        cp "$ROOT/configs/$name/rector.php" "$ROOT/projects/$name/rector.php"
-    fi
+    cp "$ROOT/configs/$name/rector.php" "$ROOT/projects/$name/rector.php"
 }
 
 if want_project laravel;   then clone_project laravel https://github.com/laravel/framework.git; fi

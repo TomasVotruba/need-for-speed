@@ -65,8 +65,8 @@ jobs:
           name: rows-${{ matrix.group }}
           path: results/rows-${{ matrix.group }}.md
 
-  # Rector is heavier than the other tools, so it runs on the current Laravel only, as a single
-  # run on its own job capped at 10 minutes.
+  # Rector is heavier than the other tools, so it runs as a single run on its own job
+  # capped at 10 minutes.
   bench-rector:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -74,6 +74,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
+
+      - name: Set up PHP 7.4 (for the Laravel 8.x project)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.4'
+          coverage: none
 
       - name: Set up PHP 8.4
         uses: shivammathur/setup-php@v2
@@ -85,17 +91,15 @@ jobs:
       - name: Install GNU time
         run: sudo apt-get update && sudo apt-get install -y time
 
-      - name: Install Rector and the Laravel project
+      - name: Install Rector and the Laravel projects
         env:
           GH_TOKEN: ${{ github.token }}
           SETUP_TOOLS: rector
-          SETUP_PROJECTS: laravel
         run: ./setup.sh
 
-      - name: Run benchmark (rector, Laravel only)
+      - name: Run benchmark (rector)
         env:
           BENCH_GROUP: rector
-          BENCH_PROJECTS: laravel
           RUNS: '1'
           ROWS_ONLY: '1'
         run: ./bench.sh
@@ -103,7 +107,7 @@ jobs:
       - name: Print Rector time + memory to the summary
         run: |
           {
-            echo "### Rector (Laravel src/, single run)"
+            echo "### Rector (single run)"
             echo '```'
             echo "timing rows:"
             cut -f2- results/rows-rector.md
@@ -139,7 +143,7 @@ jobs:
             echo
             echo "- Env: GitHub Actions \`ubuntu-latest\`, PHP 8.4"
             echo "- PHPStan level 8; Mago \`analyze\` with strict toggles; ECS and PHP-CS-Fixer at PER-CS."
-            echo "- All pinned to 24 threads/processes. Median of 3 runs (Rector: Laravel only, single run). Time in seconds."
+            echo "- All pinned to 24 threads/processes. Median of 3 runs (Rector: single run). Time in seconds."
             echo
             echo "| Project | Files (src) | Tool | Version | Cold (s) | Hot (s) |"
             echo "|---------|------------:|------|---------|---------:|--------:|"

@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 TOOLS="$ROOT/tools"
 RESULTS="$ROOT/results"
 RUNS="${RUNS:-3}"
-# BENCH_PROJECTS limits which frameworks to bench; the Rector job sets it to "laravel".
+# BENCH_PROJECTS limits which frameworks to bench.
 read -ra PROJECTS <<< "${BENCH_PROJECTS:-laravel laravel74 laravel56}"
 # BENCH_GROUP picks which tools to run: phpstan | mago | ecs | php-cs-fixer |
 # rector | all.
