@@ -266,6 +266,56 @@ jobs:
                       single-mago.txt
                       multi-mago.txt
 
+    rector-php-parser-in-rust:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - name: Clone + install Laravel corpus
+              run: |
+                  git clone --depth 1 https://github.com/laravel/framework laravel
+                  composer install --no-interaction --no-progress --ignore-platform-reqs --working-dir=laravel
+                  # drop intentionally-broken PHP fixtures that crash some parsers
+                  rm -rf laravel/tests
+                  find laravel/vendor -depth -type d -name tests -exec rm -rf {} +
+
+            - name: Build
+              working-directory: rector-php-parser-in-rust
+              run: cargo build --release
+
+            - name: Run benchmark (timed)
+              working-directory: rector-php-parser-in-rust
+              run: |
+                  ./target/release/rector-php-parser-in-rust parallel ../laravel > /dev/null
+                  bench() {
+                    total=0
+                    for i in $(seq 1 5); do
+                      start=$(date +%s%3N)
+                      "$@" > /dev/null
+                      end=$(date +%s%3N)
+                      total=$((total + end - start))
+                    done
+                    echo $((total / 5))
+                  }
+                  # peak resident set size (MB) of a single direct binary run
+                  mem() {
+                    /usr/bin/time -v "$@" 2>mem.log > /dev/null
+                    awk '/Maximum resident set size/{printf "%d", $NF/1024}' mem.log
+                  }
+                  # single-core table: single-threaded mode pinned to one core
+                  echo "rectorphp/php-parser-in-rust (single-threaded)|$(bench taskset -c 0 make run-single)|$(mem taskset -c 0 ./target/release/rector-php-parser-in-rust single ../laravel)" > ../single-rector-rust.txt
+                  # all-core table: parallel mode (rayon across all cores)
+                  echo "rectorphp/php-parser-in-rust (parallel)|$(bench make run)|$(mem ./target/release/rector-php-parser-in-rust parallel ../laravel)" > ../multi-rector-rust.txt
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: duration-rector-php-parser-in-rust
+                  path: |
+                      single-rector-rust.txt
+                      multi-rector-rust.txt
+
     dump-nikic:
         runs-on: ubuntu-latest
         steps:
@@ -379,6 +429,28 @@ jobs:
                     echo '```'
                   } | tee -a "$GITHUB_STEP_SUMMARY"
 
+    dump-rector-rust:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - name: Build
+              working-directory: rector-php-parser-in-rust
+              run: cargo build --release
+
+            - name: Dump sample class AST
+              working-directory: rector-php-parser-in-rust
+              run: |
+                  {
+                    echo "## rectorphp/php-parser-in-rust — sample class AST"
+                    echo ""
+                    echo '```'
+                    make dump
+                    echo '```'
+                  } | tee -a "$GITHUB_STEP_SUMMARY"
+
     summary-single:
         runs-on: ubuntu-latest
         needs:
@@ -387,6 +459,7 @@ jobs:
             - z7zmey-php-parser-dev
             - rector-php-parser-in-go
             - mago-syntax
+            - rector-php-parser-in-rust
         steps:
             - uses: actions/download-artifact@v4
               with:
@@ -424,6 +497,7 @@ jobs:
             - z7zmey-php-parser-dev
             - rector-php-parser-in-go
             - mago-syntax
+            - rector-php-parser-in-rust
         steps:
             - uses: actions/download-artifact@v4
               with:
@@ -438,7 +512,7 @@ jobs:
                   {
                     echo "## Benchmark results — all cores"
                     echo ""
-                    echo "Average wall-clock time over 5 runs with **all runner cores available** (no pinning), parsing the full Laravel framework corpus (\`src/\` + all Composer \`vendor/\` dependencies). \"Peak mem\" is the peak resident set size of a single run. Only multi-threaded parsers (mago-syntax parallel) gain here; single-threaded parsers match their single-core number. Slowest first; \"vs slowest\" is how many times faster than the slowest parser."
+                    echo "Average wall-clock time over 5 runs with **all runner cores available** (no pinning), parsing the full Laravel framework corpus (\`src/\` + all Composer \`vendor/\` dependencies). \"Peak mem\" is the peak resident set size of a single run. Only multi-threaded parsers (mago-syntax parallel, rectorphp/php-parser-in-rust parallel) gain here; single-threaded parsers match their single-core number. Slowest first; \"vs slowest\" is how many times faster than the slowest parser."
                     echo ""
                     echo '```'
                     {

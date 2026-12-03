@@ -3,7 +3,7 @@
 Speed comparisons of the PHP toolchain on real framework source, in two groups:
 
 - **[Static analyzers and code modifiers](#static-analyzers-and-code-modifiers)** - PHPStan, Mago, ECS, PHP-CS-Fixer and Rector checking/fixing/upgrading Laravel and Symfony `src/`.
-- **[PHP parsing](#php-parsing)** - raw parser speed (nikic, php-ast, Go parsers, Mago) over a full Laravel corpus.
+- **[PHP parsing](#php-parsing)** - raw parser speed (nikic, php-ast, Go parsers, Rust parsers) over a full Laravel corpus.
 
 Inspired by [php-toolchain-benchmarks](https://github.com/carthage-software/php-toolchain-benchmarks), kept minimal.
 
@@ -145,6 +145,7 @@ Each parser walks the same corpus - a freshly cloned [Laravel framework](https:/
 | `ext-ast` | [php-ast](https://github.com/nikic/php-ast) extension | PHP (C ext) |
 | `z7zmey-php-parser-dev` | [z7zmey/php-parser](https://github.com/z7zmey/php-parser) | Go |
 | `rector-php-parser-in-go` | [rectorphp/php-parser-in-go](https://github.com/rectorphp/php-parser-in-go) | Go |
+| `rector-php-parser-in-rust` | [rectorphp/php-parser-in-rust](https://github.com/rectorphp/php-parser-in-rust) | Rust |
 | `mago-syntax` | [mago-syntax](https://github.com/carthage-software/mago) v1.50 | Rust |
 
 ### Latest results

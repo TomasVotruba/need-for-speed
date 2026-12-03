@@ -23,6 +23,7 @@ Each subproject parses the same corpus and reports timing.
 - `ext-ast/` - PHP, `php-ast` C extension. Composer requires `ext-ast` (platform), no real packages.
 - `z7zmey-php-parser-dev/` - Go, `z7zmey/php-parser` v0.7.2.
 - `rector-php-parser-in-go/` - Go, `rectorphp/php-parser-in-go` v0.1.0 (z7zmey lineage re-extracted; new API `parser.Parse([]byte, conf.Config{Version})` + `dumper.NewDumper(w).Dump(node)`).
+- `rector-php-parser-in-rust/` - Rust, `rectorphp/php-parser-in-rust` as a git dependency pinned to a commit (no tagged release). Modes `parallel|single|dump`, same shape as `mago-syntax/`.
 
 The tagged `z7zmey-php-parser/` variant was removed - only the dev one is kept.
 
