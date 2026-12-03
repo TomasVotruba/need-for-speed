@@ -137,7 +137,9 @@ def main():
     static_rows = parse_static(args.static)
     # the PHP 7.4 table is the Laravel 8.x project; everything else is the 8.4 table.
     php74 = [r for r in static_rows if re.match(r"Laravel 8\.", r["project"])]
-    php84 = [r for r in static_rows if r not in php74]
+    # the PHP 5.6 table is the Laravel 5.4 project.
+    php56 = [r for r in static_rows if re.match(r"Laravel 5\.", r["project"])]
+    php84 = [r for r in static_rows if r not in php74 and r not in php56]
 
     single = read_durations(args.durations, "single")
     multi = read_durations(args.durations, "multi")
@@ -145,6 +147,7 @@ def main():
     text = open(args.readme, encoding="utf-8").read()
     text = replace_region(text, "static-php84", static_table(php84))
     text = replace_region(text, "static-php74", static_table(php74))
+    text = replace_region(text, "static-php56", static_table(php56))
     text = replace_region(text, "versions", versions_table(versions))
     text = replace_region(text, "parser-single", parser_table(single))
     text = replace_region(text, "parser-all", parser_table(multi))

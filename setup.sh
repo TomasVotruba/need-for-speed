@@ -18,9 +18,9 @@ COMPOSER_BIN="$(command -v composer)"
 # The parallel CI jobs set it so each installs only what it benchmarks; frameworks always clone.
 SETUP_TOOLS="${SETUP_TOOLS:-mago phpstan ecs php-cs-fixer rector}"
 want() { case " $SETUP_TOOLS " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
-# SETUP_PROJECTS limits which frameworks to clone+install (laravel symfony laravel74).
+# SETUP_PROJECTS limits which frameworks to clone+install (laravel symfony laravel74 laravel56).
 # The Rector job sets it to "laravel" so its CI leg stays small (no Symfony clone/install).
-SETUP_PROJECTS="${SETUP_PROJECTS:-laravel symfony laravel74}"
+SETUP_PROJECTS="${SETUP_PROJECTS:-laravel symfony laravel74 laravel56}"
 want_project() { case " $SETUP_PROJECTS " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 mkdir -p "$TOOLS" "$ROOT/projects"
@@ -43,6 +43,17 @@ if want phpstan; then
         (cd "$TOOLS/phpstan74" && COMPOSER_MEMORY_LIMIT=-1 \
             "$PHP74_BIN" "$COMPOSER_BIN" require "phpstan/phpstan:$PHPSTAN_VERSION" \
             --no-interaction --no-progress)
+    fi
+
+    # PHP 5.6 rows: try the pinned PHPStan against a php 5.6 platform; bench.sh skips it when this fails
+    echo ">>> Trying PHPStan $PHPSTAN_VERSION on a PHP 5.6 platform (for the Laravel 5.4 / PHP 5.6 rows)"
+    mkdir -p "$TOOLS/phpstan56"
+    echo '{"config": {"platform": {"php": "5.6.40"}}}' > "$TOOLS/phpstan56/composer.json"
+    if ! (cd "$TOOLS/phpstan56" && COMPOSER_MEMORY_LIMIT=-1 \
+        "$PHP_BIN" "$COMPOSER_BIN" require "phpstan/phpstan:$PHPSTAN_VERSION" \
+        --no-interaction --no-progress); then
+        echo ">>> PHPStan $PHPSTAN_VERSION cannot be installed on PHP 5.6 - skipping it there"
+        rm -rf "$TOOLS/phpstan56"
     fi
 fi
 
@@ -71,7 +82,7 @@ if want rector; then
 fi
 
 clone_project() {
-    local name="$1" repo="$2" branch="${3:-}" cphp="${4:-$PHP_BIN}"
+    local name="$1" repo="$2" branch="${3:-}" cphp="${4:-$PHP_BIN}" platform="${5:-}"
     if [ ! -d "$ROOT/projects/$name/.git" ]; then
         echo ">>> Cloning $name"
         if [ -n "$branch" ]; then
@@ -84,7 +95,7 @@ clone_project() {
     # the 8.x require-dev pulls php8-only tools (aws-sdk, jwt) that even block resolution, so we
     # strip require-dev and install runtime deps only - only src/ is analyzed, dev deps unneeded.
     local flags="--ignore-platform-reqs"
-    if [ "$cphp" != "$PHP_BIN" ]; then
+    if [ "$cphp" != "$PHP_BIN" ] || [ -n "$platform" ]; then
         flags="--no-dev"
         (cd "$ROOT/projects/$name" && "$cphp" -r \
             '$j=json_decode(file_get_contents("composer.json"),true);unset($j["require-dev"]);file_put_contents("composer.json",json_encode($j,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES));')
@@ -92,6 +103,12 @@ clone_project() {
     # benchmark corpus is only analyzed, never run - do not let security advisories block the install
     (cd "$ROOT/projects/$name" && "$cphp" -r \
         '$j=json_decode(file_get_contents("composer.json"),true);$j["config"]["policy"]["advisories"]["block"]=false;file_put_contents("composer.json",json_encode($j,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES));')
+    # no Composer release shared with php8.4 runs under php5.6, so pin the platform instead
+    # old dependency trees also ship Composer plugins that current Composer blocks - never needed here
+    if [ -n "$platform" ]; then
+        (cd "$ROOT/projects/$name" && "$cphp" "$COMPOSER_BIN" config platform.php "$platform")
+        flags="$flags --no-plugins"
+    fi
     echo ">>> composer install: $name"
     (cd "$ROOT/projects/$name" && COMPOSER_MEMORY_LIMIT=-1 \
         "$cphp" "$COMPOSER_BIN" install --no-interaction --no-progress --no-scripts $flags)
@@ -108,5 +125,7 @@ clone_project() {
 if want_project laravel;   then clone_project laravel https://github.com/laravel/framework.git; fi
 if want_project symfony;   then clone_project symfony https://github.com/symfony/symfony.git; fi
 if want_project laravel74; then clone_project laravel74 https://github.com/laravel/framework.git 8.x "${PHP74_BIN:-$PHP_BIN}"; fi
+# Laravel 5.4 is the last line supporting PHP 5.6; its deps resolve against a pinned 5.6 platform
+if want_project laravel56; then clone_project laravel56 https://github.com/laravel/framework.git 5.4 "$PHP_BIN" 5.6.40; fi
 
 echo ">>> Done. Now run: ./bench.sh"

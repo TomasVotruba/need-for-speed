@@ -7,7 +7,7 @@ TOOLS="$ROOT/tools"
 RESULTS="$ROOT/results"
 RUNS="${RUNS:-3}"
 # BENCH_PROJECTS limits which frameworks to bench; the Rector job sets it to "laravel".
-read -ra PROJECTS <<< "${BENCH_PROJECTS:-laravel symfony laravel74}"
+read -ra PROJECTS <<< "${BENCH_PROJECTS:-laravel symfony laravel74 laravel56}"
 # BENCH_GROUP picks which tools to run: phpstan | mago | ecs | php-cs-fixer |
 # rector | all.
 # ROWS_ONLY=1 writes just table rows (prefixed with a sort key) to results/rows-<group>.md,
@@ -27,6 +27,8 @@ esac
 PHP_BIN="${PHP_BIN:-$(command -v php8.4 || command -v php)}"
 # The laravel74 (Laravel 8.x) rows run PHPStan under php7.4; the other checkers stay on php8.4.
 PHP74_BIN="${PHP74_BIN:-$(command -v php7.4 || true)}"
+# The laravel56 (Laravel 5.4) rows would run PHPStan under php5.6 - only if setup.sh could install it.
+PHP56_BIN="${PHP56_BIN:-$(command -v php5.6 || true)}"
 
 mkdir -p "$RESULTS"
 TIME_BIN=/usr/bin/time
@@ -107,7 +109,7 @@ tool_rank() {
 project_label() {
     local ver
     case "$1" in
-        laravel|laravel74)
+        laravel|laravel74|laravel56)
             ver=$(grep -oE "VERSION = '[0-9]+\.[0-9]+" src/Illuminate/Foundation/Application.php | grep -oE '[0-9]+\.[0-9]+' | head -n1)
             echo "Laravel $ver" ;;
         symfony)
@@ -153,10 +155,13 @@ for proj in "${PROJECTS[@]}"; do
         laravel)   prank=1 ;;
         symfony)   prank=2 ;;
         laravel74) prank=3 ;;
+        laravel56) prank=4 ;;
     esac
     # laravel74 runs PHPStan under php7.4 from its own install; the rest use php8.4
     if [ "$proj" = laravel74 ]; then
         PS_PHP_BIN="$PHP74_BIN"; PS_VENDOR="$TOOLS/phpstan74/vendor/bin/phpstan"
+    elif [ "$proj" = laravel56 ]; then
+        PS_PHP_BIN="$PHP56_BIN"; PS_VENDOR="$TOOLS/phpstan56/vendor/bin/phpstan"
     else
         PS_PHP_BIN="$PHP_BIN"; PS_VENDOR="$TOOLS/phpstan/vendor/bin/phpstan"
     fi
@@ -164,6 +169,10 @@ for proj in "${PROJECTS[@]}"; do
         # Rector only ships a config for Laravel; skip it elsewhere instead of erroring
         if [ "$tool" = rector ] && [ ! -f rector.php ]; then
             echo ">>> $proj: skip $(tool_display "$tool") (no rector.php)"; continue
+        fi
+        # PHPStan has no install for PHP 5.6 (setup.sh tried); skip it instead of erroring
+        if [ "$tool" = phpstan ] && [ ! -f "$PS_VENDOR" ]; then
+            echo ">>> $proj: skip PHPStan (not installable on this PHP)"; continue
         fi
         echo ">>> $proj: $(tool_display "$tool")"
         read -r cold mem_c < <(bench "$tool" cold)
