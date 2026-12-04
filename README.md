@@ -63,6 +63,8 @@ run higher than on a many-core host, but tools compare fairly against each other
 | Laravel 5.4 | 734 | Rector | 2.9.2 | 10.45 | 9.02 |
 <!-- AUTO:static-php56 end -->
 
+> **Note on PHP-CS-Fixer and Rector hot runs:** both run in dry-run mode here (`check` / `process --dry-run`), and in dry-run a file that still has pending changes is never cached - it is re-processed on every run. Laravel `src` is far from clean for these rule sets (e.g. 919 of 1707 files fail PER-CS on Laravel 13), so Hot stays close to Cold. The cache only skips files that are already clean.
+
 ### Run
 
 Needs `php8.4` (plus `php7.4` for the Laravel 8.x rows), `composer`, `git`, `curl`, GNU `time`.
