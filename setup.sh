@@ -5,9 +5,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 TOOLS="$ROOT/tools"
 PHPSTAN_VERSION="${PHPSTAN_VERSION:-2.3.7}"
-MAGO_VERSION="${MAGO_VERSION:-1.62.0}"
+MAGO_VERSION="${MAGO_VERSION:-1.63.0}"
 ECS_VERSION="${ECS_VERSION:-13.3.25}"
-PHP_CS_FIXER_VERSION="${PHP_CS_FIXER_VERSION:-3.95.32}"
+PHP_CS_FIXER_VERSION="${PHP_CS_FIXER_VERSION:-3.95.33}"
 RECTOR_VERSION="${RECTOR_VERSION:-2.9.2}"
 # Frameworks and PHPStan need PHP 8.x; prefer php8.4 when the default php is older.
 PHP_BIN="${PHP_BIN:-$(command -v php8.4 || command -v php)}"
