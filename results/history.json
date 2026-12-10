@@ -1,0 +1,173 @@
+[
+  {
+    "date": "2026-12-10",
+    "commit": "5e6c5efdcac11378ca8ba1ea7fac95cee49dffcb",
+    "versions": {
+      "phpstan": "2.4.0",
+      "mago": "1.65.1",
+      "ecs": "13.3.25",
+      "php-cs-fixer": "3.95.33",
+      "rector": "2.9.4"
+    },
+    "static": [
+      {
+        "project": "Laravel 13.46",
+        "files": "1761",
+        "tool": "PHPStan",
+        "version": "2.4.0",
+        "cold": "25.74",
+        "hot": "1.30"
+      },
+      {
+        "project": "Laravel 13.46",
+        "files": "1761",
+        "tool": "Mago",
+        "version": "1.65.1",
+        "cold": "1.47",
+        "hot": ""
+      },
+      {
+        "project": "Laravel 13.46",
+        "files": "1761",
+        "tool": "ECS",
+        "version": "13.3.25",
+        "cold": "1.48",
+        "hot": ""
+      },
+      {
+        "project": "Laravel 13.46",
+        "files": "1761",
+        "tool": "PHP-CS-Fixer",
+        "version": "3.95.33",
+        "cold": "17.13",
+        "hot": "15.67"
+      },
+      {
+        "project": "Laravel 13.46",
+        "files": "1761",
+        "tool": "Rector",
+        "version": "2.9.4",
+        "cold": "58.87",
+        "hot": "51.35"
+      },
+      {
+        "project": "Laravel 8.83",
+        "files": "1084",
+        "tool": "PHPStan",
+        "version": "2.4.0",
+        "cold": "27.39",
+        "hot": "1.16"
+      },
+      {
+        "project": "Laravel 8.83",
+        "files": "1084",
+        "tool": "Mago",
+        "version": "1.65.1",
+        "cold": "0.38",
+        "hot": ""
+      },
+      {
+        "project": "Laravel 8.83",
+        "files": "1084",
+        "tool": "ECS",
+        "version": "13.3.25",
+        "cold": "0.89",
+        "hot": ""
+      },
+      {
+        "project": "Laravel 8.83",
+        "files": "1084",
+        "tool": "PHP-CS-Fixer",
+        "version": "3.95.33",
+        "cold": "9.82",
+        "hot": "9.10"
+      },
+      {
+        "project": "Laravel 8.83",
+        "files": "1084",
+        "tool": "Rector",
+        "version": "2.9.4",
+        "cold": "31.31",
+        "hot": "29.49"
+      },
+      {
+        "project": "Laravel 5.4",
+        "files": "734",
+        "tool": "Mago",
+        "version": "1.65.1",
+        "cold": "0.23",
+        "hot": ""
+      },
+      {
+        "project": "Laravel 5.4",
+        "files": "734",
+        "tool": "ECS",
+        "version": "13.3.25",
+        "cold": "0.62",
+        "hot": ""
+      },
+      {
+        "project": "Laravel 5.4",
+        "files": "734",
+        "tool": "PHP-CS-Fixer",
+        "version": "3.95.33",
+        "cold": "6.45",
+        "hot": "5.82"
+      },
+      {
+        "project": "Laravel 5.4",
+        "files": "734",
+        "tool": "Rector",
+        "version": "2.9.4",
+        "cold": "13.30",
+        "hot": "11.71"
+      }
+    ],
+    "parsers": {
+      "single": [
+        {
+          "parser": "mago-syntax (single-threaded)",
+          "ms": 1105,
+          "mem_mb": 73
+        },
+        {
+          "parser": "nikic/php-parser (v5.10)",
+          "ms": 20439,
+          "mem_mb": 221
+        },
+        {
+          "parser": "rectorphp/php-parser-in-rust (single-threaded)",
+          "ms": 792,
+          "mem_mb": 48
+        },
+        {
+          "parser": "rectorphp/php-parser-in-go",
+          "ms": 4552,
+          "mem_mb": 95
+        }
+      ],
+      "all": [
+        {
+          "parser": "mago-syntax (parallel)",
+          "ms": 541,
+          "mem_mb": 153
+        },
+        {
+          "parser": "nikic/php-parser (v5.10)",
+          "ms": 20466,
+          "mem_mb": 221
+        },
+        {
+          "parser": "rectorphp/php-parser-in-rust (parallel)",
+          "ms": 295,
+          "mem_mb": 123
+        },
+        {
+          "parser": "rectorphp/php-parser-in-go",
+          "ms": 3762,
+          "mem_mb": 78
+        }
+      ]
+    }
+  }
+]
