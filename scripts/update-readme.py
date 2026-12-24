@@ -29,7 +29,7 @@ TOOL_META = {
     "rector": ("Rector", "https://github.com/rectorphp/rector"),
 }
 
-# parser benchmark corpora, one README table each
+# parser benchmark corpora, one column each in the README table
 PARSER_PROJECTS = ["symfony", "magento", "moodle"]
 
 
@@ -81,53 +81,40 @@ def static_table(rows):
     return "\n".join(out)
 
 
-def read_durations(durations_dir, prefix, project):
-    """Read single-*-<project>.txt / multi-*-<project>.txt fragments into [(name, ms, mem_mb)] lists."""
+def read_durations(durations_dir, project):
+    """Read multi-*-<project>.txt fragments into [(name, ms)] lists."""
     entries = []
-    for path in sorted(glob.glob(os.path.join(durations_dir, f"{prefix}-*-{project}.txt"))):
+    for path in sorted(glob.glob(os.path.join(durations_dir, f"multi-*-{project}.txt"))):
         for line in open(path, encoding="utf-8"):
             line = line.strip()
             if not line:
                 continue
-            name, ms, mem = line.split("|")
-            entries.append((name, int(ms), int(mem)))
+            name, ms = line.split("|")
+            entries.append((name, int(ms)))
     return entries
 
 
-def parser_table(entries):
-    """Render a fastest-first markdown table, same style as the static tables."""
-    out = [
-        "| Parser | Time (s) | Peak mem (MB) |",
-        "|--------|---------:|--------------:|",
-    ]
-    for name, ms, mem in sorted(entries, key=lambda e: e[1]):
-        out.append(f"| {name} | {bold_fast(f'{ms / 1000:.2f}')} | {mem} |")
-    return "\n".join(out)
-
-
 def parser_overview_table(multi):
-    """One row per parser, one column per project, ordered by the biggest project; fastest per column bold."""
+    """One row per parser, one column per project in seconds, ordered by the biggest project; fastest per column bold."""
     times = {}
     for project in PARSER_PROJECTS:
-        for name, ms, mem in multi[project]:
-            times.setdefault(name, {})[project] = (ms, mem)
-    fastest = {p: min((ms for ms, _ in (t[p] for t in times.values() if p in t)), default=None) for p in PARSER_PROJECTS}
+        for name, ms in multi[project]:
+            times.setdefault(name, {})[project] = ms
+    fastest = {p: min((t[p] for t in times.values() if p in t), default=None) for p in PARSER_PROJECTS}
     last = PARSER_PROJECTS[-1]
     out = [
         "| Parser | " + " | ".join(p.capitalize() for p in PARSER_PROJECTS) + " |",
         "|--------|" + "|".join("-" * (len(p) + 1) + ":" for p in PARSER_PROJECTS) + "|",
     ]
-    for name, row in sorted(times.items(), key=lambda kv: kv[1].get(last, (float("inf"),))[0]):
+    for name, row in sorted(times.items(), key=lambda kv: kv[1].get(last, float("inf"))):
         cells = []
         for p in PARSER_PROJECTS:
             if p not in row:
                 cells.append("")
                 continue
-            ms, mem = row[p]
+            ms = row[p]
             value = f"{ms / 1000:.2f}"
-            if ms == fastest[p]:
-                value = f"**{value}**"
-            cells.append(f"{value} ({mem} MB)")
+            cells.append(f"**{value}**" if ms == fastest[p] else value)
         out.append(f"| {name} | " + " | ".join(cells) + " |")
     return "\n".join(out)
 
@@ -161,8 +148,7 @@ def main():
     php56 = [r for r in static_rows if re.match(r"Laravel 5\.", r["project"])]
     php84 = [r for r in static_rows if r not in php74 and r not in php56]
 
-    single = {p: read_durations(args.durations, "single", p) for p in PARSER_PROJECTS}
-    multi = {p: read_durations(args.durations, "multi", p) for p in PARSER_PROJECTS}
+    multi = {p: read_durations(args.durations, p) for p in PARSER_PROJECTS}
 
     text = open(args.readme, encoding="utf-8").read()
     text = replace_region(text, "static-php84", static_table(php84))
@@ -170,8 +156,6 @@ def main():
     text = replace_region(text, "static-php56", static_table(php56))
     text = replace_region(text, "versions", versions_table(versions))
     text = replace_region(text, "parser-overview", parser_overview_table(multi))
-    for project in PARSER_PROJECTS:
-        text = replace_region(text, f"parser-{project}", parser_table(multi[project]))
     open(args.readme, "w", encoding="utf-8").write(text)
 
     record = {
@@ -180,10 +164,7 @@ def main():
         "versions": {k: versions[k]["version"] for k in versions},
         "static": static_rows,
         "parsers": {
-            p: {
-                "single": [{"parser": n, "ms": ms, "mem_mb": mem} for n, ms, mem in single[p]],
-                "all": [{"parser": n, "ms": ms, "mem_mb": mem} for n, ms, mem in multi[p]],
-            }
+            p: [{"parser": n, "ms": ms} for n, ms in multi[p]]
             for p in PARSER_PROJECTS
         },
     }
