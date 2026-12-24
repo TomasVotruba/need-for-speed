@@ -218,6 +218,61 @@ jobs:
                       single-rector-rust.txt
                       multi-rector-rust.txt
 
+    php-parser-in-blood:
+        runs-on: ubuntu-latest
+        env:
+            BLOOD_VERSION: "0.0.20"
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Install Blood
+              run: |
+                  curl -fsSLO https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh
+                  sh install.sh --version "$BLOOD_VERSION"
+                  echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+            - name: Clone + install Laravel corpus
+              run: |
+                  git clone --depth 1 https://github.com/laravel/framework laravel
+                  composer install --no-interaction --no-progress --ignore-platform-reqs --working-dir=laravel
+                  # drop intentionally-broken PHP fixtures that crash some parsers
+                  rm -rf laravel/tests
+                  find laravel/vendor -depth -type d -name tests -exec rm -rf {} +
+
+            - name: Build
+              working-directory: php-parser-in-blood
+              run: make build
+
+            - name: Run benchmark (timed + memory)
+              working-directory: php-parser-in-blood
+              run: |
+                  bench() {
+                    total=0
+                    for i in $(seq 1 5); do
+                      start=$(date +%s%3N)
+                      "$@" > /dev/null
+                      end=$(date +%s%3N)
+                      total=$((total + end - start))
+                    done
+                    echo $((total / 5))
+                  }
+                  # peak resident set size (MB) of a single direct binary run
+                  mem() {
+                    /usr/bin/time -v "$@" 2>mem.log > /dev/null
+                    awk '/Maximum resident set size/{printf "%d", $NF/1024}' mem.log
+                  }
+                  # single-core table: pinned to one core
+                  echo "TomasVotruba/php-parser-in-blood (single core)|$(bench taskset -c 0 make run)|$(mem taskset -c 0 ./php-parser-in-blood/php_parser bench ../laravel)" > ../single-blood.txt
+                  # all-core table: parallel across all cores
+                  echo "TomasVotruba/php-parser-in-blood (parallel)|$(bench make run)|$(mem ./php-parser-in-blood/php_parser bench ../laravel)" > ../multi-blood.txt
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: duration-php-parser-in-blood
+                  path: |
+                      single-blood.txt
+                      multi-blood.txt
+
     dump-nikic:
         runs-on: ubuntu-latest
         steps:
@@ -308,6 +363,34 @@ jobs:
                     echo '```'
                   } | tee -a "$GITHUB_STEP_SUMMARY"
 
+    dump-blood:
+        runs-on: ubuntu-latest
+        env:
+            BLOOD_VERSION: "0.0.20"
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Install Blood
+              run: |
+                  curl -fsSLO https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh
+                  sh install.sh --version "$BLOOD_VERSION"
+                  echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+            - name: Build
+              working-directory: php-parser-in-blood
+              run: make build
+
+            - name: Dump sample class AST
+              working-directory: php-parser-in-blood
+              run: |
+                  {
+                    echo "## TomasVotruba/php-parser-in-blood - sample class AST"
+                    echo ""
+                    echo '```'
+                    make dump
+                    echo '```'
+                  } | tee -a "$GITHUB_STEP_SUMMARY"
+
     summary-single:
         runs-on: ubuntu-latest
         needs:
@@ -315,6 +398,7 @@ jobs:
             - rector-php-parser-in-go
             - mago-syntax
             - rector-php-parser-in-rust
+            - php-parser-in-blood
         steps:
             - uses: actions/download-artifact@v4
               with:
@@ -351,6 +435,7 @@ jobs:
             - rector-php-parser-in-go
             - mago-syntax
             - rector-php-parser-in-rust
+            - php-parser-in-blood
         steps:
             - uses: actions/download-artifact@v4
               with:
@@ -365,7 +450,7 @@ jobs:
                   {
                     echo "## Benchmark results — all cores"
                     echo ""
-                    echo "Average wall-clock time over 5 runs with **all runner cores available** (no pinning), parsing the full Laravel framework corpus (\`src/\` + all Composer \`vendor/\` dependencies). \"Peak mem\" is the peak resident set size of a single run. Only multi-threaded parsers (mago-syntax parallel, rectorphp/php-parser-in-rust parallel) gain here; single-threaded parsers match their single-core number. Slowest first; \"vs slowest\" is how many times faster than the slowest parser."
+                    echo "Average wall-clock time over 5 runs with **all runner cores available** (no pinning), parsing the full Laravel framework corpus (\`src/\` + all Composer \`vendor/\` dependencies). \"Peak mem\" is the peak resident set size of a single run. Only multi-threaded parsers (mago-syntax parallel, rectorphp/php-parser-in-rust parallel, TomasVotruba/php-parser-in-blood parallel) gain here; single-threaded parsers match their single-core number. Slowest first; \"vs slowest\" is how many times faster than the slowest parser."
                     echo ""
                     echo '```'
                     {
