@@ -100,7 +100,7 @@ Parse time of every `.php` file in [Laravel framework](https://github.com/larave
 | Parser | Time (s) | Peak mem (MB) |
 |--------|---------:|--------------:|
 | rectorphp/php-parser-in-rust (parallel) | **0.30** | 110 |
-| TomasVotruba/php-parser-in-blood (parallel) | **0.32** | 125 |
+| TomasVotruba/php-parser-in-blood (parallel) | **0.42** | 118 |
 | mago-syntax (parallel) | **0.65** | 154 |
 | rectorphp/php-parser-in-go | 2.94 | 93 |
 | nikic/php-parser (v5.10) | 15.93 | 220 |
