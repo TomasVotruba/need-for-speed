@@ -105,6 +105,33 @@ def parser_table(entries):
     return "\n".join(out)
 
 
+def parser_overview_table(multi):
+    """One row per parser, one column per project, ordered by the biggest project; fastest per column bold."""
+    times = {}
+    for project in PARSER_PROJECTS:
+        for name, ms, mem in multi[project]:
+            times.setdefault(name, {})[project] = (ms, mem)
+    fastest = {p: min((ms for ms, _ in (t[p] for t in times.values() if p in t)), default=None) for p in PARSER_PROJECTS}
+    last = PARSER_PROJECTS[-1]
+    out = [
+        "| Parser | " + " | ".join(p.capitalize() for p in PARSER_PROJECTS) + " |",
+        "|--------|" + "|".join("-" * (len(p) + 1) + ":" for p in PARSER_PROJECTS) + "|",
+    ]
+    for name, row in sorted(times.items(), key=lambda kv: kv[1].get(last, (float("inf"),))[0]):
+        cells = []
+        for p in PARSER_PROJECTS:
+            if p not in row:
+                cells.append("")
+                continue
+            ms, mem = row[p]
+            value = f"{ms / 1000:.2f}"
+            if ms == fastest[p]:
+                value = f"**{value}**"
+            cells.append(f"{value} ({mem} MB)")
+        out.append(f"| {name} | " + " | ".join(cells) + " |")
+    return "\n".join(out)
+
+
 def versions_table(versions):
     out = [
         "| Tool | Version | Released | Min PHP to run |",
@@ -142,6 +169,7 @@ def main():
     text = replace_region(text, "static-php74", static_table(php74))
     text = replace_region(text, "static-php56", static_table(php56))
     text = replace_region(text, "versions", versions_table(versions))
+    text = replace_region(text, "parser-overview", parser_overview_table(multi))
     for project in PARSER_PROJECTS:
         text = replace_region(text, f"parser-{project}", parser_table(multi[project]))
     open(args.readme, "w", encoding="utf-8").write(text)
