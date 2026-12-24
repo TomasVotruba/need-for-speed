@@ -12,66 +12,13 @@ on:
     workflow_call:
 
 jobs:
-    nikic-php-parser:
-        name: nikic-php-parser
-        runs-on: ubuntu-latest
-        env:
-            PARSER_VERSION: 5.10.0
-            PARSER_LABEL: v5.10
-        steps:
-            - uses: actions/checkout@v4
-
-            - uses: shivammathur/setup-php@v2
-              with:
-                  php-version: 8.4
-                  coverage: none
-                  ini-values: zend.assertions=-1
-
-            # pin the exact php-parser version
-            - run: composer require nikic/php-parser:=${{ env.PARSER_VERSION }} --no-progress --no-interaction --working-dir=nikic-PHP-Parser
-
-            - name: Clone + install Laravel corpus
-              run: |
-                  git clone --depth 1 https://github.com/laravel/framework laravel
-                  composer install --no-interaction --no-progress --ignore-platform-reqs --working-dir=laravel
-                  # drop intentionally-broken PHP fixtures that crash some parsers
-                  rm -rf laravel/tests
-                  find laravel/vendor -depth -type d -name tests -exec rm -rf {} +
-
-            - name: Run benchmark (timed + memory)
-              working-directory: nikic-PHP-Parser
-              run: |
-                  bench() {
-                    total=0
-                    for i in $(seq 1 5); do
-                      start=$(date +%s%3N)
-                      "$@" > /dev/null
-                      end=$(date +%s%3N)
-                      total=$((total + end - start))
-                    done
-                    echo $((total / 5))
-                  }
-                  # peak resident set size (MB) of a single direct binary run;
-                  # wraps the parser directly, not `make`, so /usr/bin/time sees
-                  # the parser process (make would only report its own tiny RSS).
-                  mem() {
-                    /usr/bin/time -v "$@" 2>mem.log > /dev/null
-                    awk '/Maximum resident set size/{printf "%d", $NF/1024}' mem.log
-                  }
-                  echo "nikic/php-parser (${{ env.PARSER_LABEL }})|$(bench taskset -c 0 make run)|$(mem taskset -c 0 php -d memory_limit=512M bench.php ../laravel)" > ../single-nikic-${{ env.PARSER_VERSION }}.txt
-                  echo "nikic/php-parser (${{ env.PARSER_LABEL }})|$(bench make run)|$(mem php -d memory_limit=512M bench.php ../laravel)" > ../multi-nikic-${{ env.PARSER_VERSION }}.txt
-
-            - uses: actions/upload-artifact@v4
-              with:
-                  name: duration-nikic-${{ env.PARSER_VERSION }}
-                  path: |
-                      single-nikic-${{ env.PARSER_VERSION }}.txt
-                      multi-nikic-${{ env.PARSER_VERSION }}.txt
-
-
 
     rector-php-parser-in-go:
         runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                project: [symfony, magento, moodle]
         steps:
             - uses: actions/checkout@v4
 
@@ -79,13 +26,8 @@ jobs:
               with:
                   go-version: stable
 
-            - name: Clone + install Laravel corpus
-              run: |
-                  git clone --depth 1 https://github.com/laravel/framework laravel
-                  composer install --no-interaction --no-progress --ignore-platform-reqs --working-dir=laravel
-                  # drop intentionally-broken PHP fixtures that crash some parsers
-                  rm -rf laravel/tests
-                  find laravel/vendor -depth -type d -name tests -exec rm -rf {} +
+            - name: Clone ${{ matrix.project }} corpus
+              run: ./scripts/clone-corpus.sh ${{ matrix.project }}
 
             - run: go build -o rector-php-parser-in-go .
               working-directory: rector-php-parser-in-go
@@ -108,30 +50,29 @@ jobs:
                     /usr/bin/time -v "$@" 2>mem.log > /dev/null
                     awk '/Maximum resident set size/{printf "%d", $NF/1024}' mem.log
                   }
-                  echo "rectorphp/php-parser-in-go|$(bench taskset -c 0 make run)|$(mem taskset -c 0 ./rector-php-parser-in-go ../laravel)" > ../single-rector.txt
-                  echo "rectorphp/php-parser-in-go|$(bench make run)|$(mem ./rector-php-parser-in-go ../laravel)" > ../multi-rector.txt
+                  echo "rectorphp/php-parser-in-go|$(bench taskset -c 0 make run)|$(mem taskset -c 0 ./rector-php-parser-in-go ../corpus)" > ../single-rector-${{ matrix.project }}.txt
+                  echo "rectorphp/php-parser-in-go|$(bench make run)|$(mem ./rector-php-parser-in-go ../corpus)" > ../multi-rector-${{ matrix.project }}.txt
 
             - uses: actions/upload-artifact@v4
               with:
-                  name: duration-rector-php-parser-in-go
+                  name: duration-rector-php-parser-in-go-${{ matrix.project }}
                   path: |
-                      single-rector.txt
-                      multi-rector.txt
+                      single-rector-${{ matrix.project }}.txt
+                      multi-rector-${{ matrix.project }}.txt
 
     mago-syntax:
         runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                project: [symfony, magento, moodle]
         steps:
             - uses: actions/checkout@v4
 
             - uses: dtolnay/rust-toolchain@stable
 
-            - name: Clone + install Laravel corpus
-              run: |
-                  git clone --depth 1 https://github.com/laravel/framework laravel
-                  composer install --no-interaction --no-progress --ignore-platform-reqs --working-dir=laravel
-                  # drop intentionally-broken PHP fixtures that crash some parsers
-                  rm -rf laravel/tests
-                  find laravel/vendor -depth -type d -name tests -exec rm -rf {} +
+            - name: Clone ${{ matrix.project }} corpus
+              run: ./scripts/clone-corpus.sh ${{ matrix.project }}
 
             - name: Build
               working-directory: mago-syntax
@@ -140,7 +81,7 @@ jobs:
             - name: Run benchmark (timed)
               working-directory: mago-syntax
               run: |
-                  ./target/release/mago-syntax-bench parallel ../laravel > /dev/null
+                  ./target/release/mago-syntax-bench parallel ../corpus > /dev/null
                   bench() {
                     total=0
                     for i in $(seq 1 5); do
@@ -157,31 +98,30 @@ jobs:
                     awk '/Maximum resident set size/{printf "%d", $NF/1024}' mem.log
                   }
                   # single-core table: single-threaded mode pinned to one core
-                  echo "mago-syntax (single-threaded)|$(bench taskset -c 0 make run-single)|$(mem taskset -c 0 ./target/release/mago-syntax-bench single ../laravel)" > ../single-mago.txt
+                  echo "mago-syntax (single-threaded)|$(bench taskset -c 0 make run-single)|$(mem taskset -c 0 ./target/release/mago-syntax-bench single ../corpus)" > ../single-mago-${{ matrix.project }}.txt
                   # all-core table: parallel mode (rayon across all cores)
-                  echo "mago-syntax (parallel)|$(bench make run)|$(mem ./target/release/mago-syntax-bench parallel ../laravel)" > ../multi-mago.txt
+                  echo "mago-syntax (parallel)|$(bench make run)|$(mem ./target/release/mago-syntax-bench parallel ../corpus)" > ../multi-mago-${{ matrix.project }}.txt
 
             - uses: actions/upload-artifact@v4
               with:
-                  name: duration-mago-syntax
+                  name: duration-mago-syntax-${{ matrix.project }}
                   path: |
-                      single-mago.txt
-                      multi-mago.txt
+                      single-mago-${{ matrix.project }}.txt
+                      multi-mago-${{ matrix.project }}.txt
 
     rector-php-parser-in-rust:
         runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                project: [symfony, magento, moodle]
         steps:
             - uses: actions/checkout@v4
 
             - uses: dtolnay/rust-toolchain@stable
 
-            - name: Clone + install Laravel corpus
-              run: |
-                  git clone --depth 1 https://github.com/laravel/framework laravel
-                  composer install --no-interaction --no-progress --ignore-platform-reqs --working-dir=laravel
-                  # drop intentionally-broken PHP fixtures that crash some parsers
-                  rm -rf laravel/tests
-                  find laravel/vendor -depth -type d -name tests -exec rm -rf {} +
+            - name: Clone ${{ matrix.project }} corpus
+              run: ./scripts/clone-corpus.sh ${{ matrix.project }}
 
             - name: Build
               working-directory: rector-php-parser-in-rust
@@ -190,7 +130,7 @@ jobs:
             - name: Run benchmark (timed)
               working-directory: rector-php-parser-in-rust
               run: |
-                  ./target/release/rector-php-parser-in-rust parallel ../laravel > /dev/null
+                  ./target/release/rector-php-parser-in-rust parallel ../corpus > /dev/null
                   bench() {
                     total=0
                     for i in $(seq 1 5); do
@@ -207,19 +147,23 @@ jobs:
                     awk '/Maximum resident set size/{printf "%d", $NF/1024}' mem.log
                   }
                   # single-core table: single-threaded mode pinned to one core
-                  echo "rectorphp/php-parser-in-rust (single-threaded)|$(bench taskset -c 0 make run-single)|$(mem taskset -c 0 ./target/release/rector-php-parser-in-rust single ../laravel)" > ../single-rector-rust.txt
+                  echo "rectorphp/php-parser-in-rust (single-threaded)|$(bench taskset -c 0 make run-single)|$(mem taskset -c 0 ./target/release/rector-php-parser-in-rust single ../corpus)" > ../single-rector-rust-${{ matrix.project }}.txt
                   # all-core table: parallel mode (rayon across all cores)
-                  echo "rectorphp/php-parser-in-rust (parallel)|$(bench make run)|$(mem ./target/release/rector-php-parser-in-rust parallel ../laravel)" > ../multi-rector-rust.txt
+                  echo "rectorphp/php-parser-in-rust (parallel)|$(bench make run)|$(mem ./target/release/rector-php-parser-in-rust parallel ../corpus)" > ../multi-rector-rust-${{ matrix.project }}.txt
 
             - uses: actions/upload-artifact@v4
               with:
-                  name: duration-rector-php-parser-in-rust
+                  name: duration-rector-php-parser-in-rust-${{ matrix.project }}
                   path: |
-                      single-rector-rust.txt
-                      multi-rector-rust.txt
+                      single-rector-rust-${{ matrix.project }}.txt
+                      multi-rector-rust-${{ matrix.project }}.txt
 
     php-parser-in-blood:
         runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                project: [symfony, magento, moodle]
         env:
             BLOOD_VERSION: "0.0.20"
         steps:
@@ -231,13 +175,8 @@ jobs:
                   sh install.sh --version "$BLOOD_VERSION"
                   echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
 
-            - name: Clone + install Laravel corpus
-              run: |
-                  git clone --depth 1 https://github.com/laravel/framework laravel
-                  composer install --no-interaction --no-progress --ignore-platform-reqs --working-dir=laravel
-                  # drop intentionally-broken PHP fixtures that crash some parsers
-                  rm -rf laravel/tests
-                  find laravel/vendor -depth -type d -name tests -exec rm -rf {} +
+            - name: Clone ${{ matrix.project }} corpus
+              run: ./scripts/clone-corpus.sh ${{ matrix.project }}
 
             - name: Build
               working-directory: php-parser-in-blood
@@ -262,39 +201,17 @@ jobs:
                     awk '/Maximum resident set size/{printf "%d", $NF/1024}' mem.log
                   }
                   # single-core table: pinned to one core
-                  echo "TomasVotruba/php-parser-in-blood (single core)|$(bench taskset -c 0 make run)|$(mem taskset -c 0 ./php-parser-in-blood/php_parser bench ../laravel)" > ../single-blood.txt
+                  echo "TomasVotruba/php-parser-in-blood (single core)|$(bench taskset -c 0 make run)|$(mem taskset -c 0 ./php-parser-in-blood/php_parser bench ../corpus)" > ../single-blood-${{ matrix.project }}.txt
                   # all-core table: parallel across all cores
-                  echo "TomasVotruba/php-parser-in-blood (parallel)|$(bench make run)|$(mem ./php-parser-in-blood/php_parser bench ../laravel)" > ../multi-blood.txt
+                  echo "TomasVotruba/php-parser-in-blood (parallel)|$(bench make run)|$(mem ./php-parser-in-blood/php_parser bench ../corpus)" > ../multi-blood-${{ matrix.project }}.txt
 
             - uses: actions/upload-artifact@v4
               with:
-                  name: duration-php-parser-in-blood
+                  name: duration-php-parser-in-blood-${{ matrix.project }}
                   path: |
-                      single-blood.txt
-                      multi-blood.txt
+                      single-blood-${{ matrix.project }}.txt
+                      multi-blood-${{ matrix.project }}.txt
 
-    dump-nikic:
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v4
-
-            - uses: shivammathur/setup-php@v2
-              with:
-                  php-version: 8.4
-                  coverage: none
-
-            - run: composer install --no-progress --working-dir=nikic-PHP-Parser
-
-            - name: Dump sample class AST
-              working-directory: nikic-PHP-Parser
-              run: |
-                  {
-                    echo "## nikic/php-parser (v5) — sample class AST"
-                    echo ""
-                    echo '```'
-                    make dump
-                    echo '```'
-                  } | tee -a "$GITHUB_STEP_SUMMARY"
 
     dump-rector:
         runs-on: ubuntu-latest
@@ -394,7 +311,6 @@ jobs:
     summary-single:
         runs-on: ubuntu-latest
         needs:
-            - nikic-php-parser
             - rector-php-parser-in-go
             - mago-syntax
             - rector-php-parser-in-rust
@@ -406,32 +322,34 @@ jobs:
                   merge-multiple: true
                   path: durations
 
-            - name: Render single-core table
+            - name: Render single core tables
               run: |
-                  data=$(find durations -name 'single-*.txt' -exec cat {} +)
-                  max=$(printf '%s\n' "$data" | sort -t'|' -k2 -nr | head -1 | cut -d'|' -f2)
-                  {
-                    echo "## Benchmark results — single core"
-                    echo ""
-                    echo "Average wall-clock time over 5 runs, each parser pinned to **one CPU core** (\`taskset -c 0\`), parsing the full Laravel framework corpus (\`src/\` + all Composer \`vendor/\` dependencies). \"Peak mem\" is the peak resident set size of a single run. Slowest first; \"vs slowest\" is how many times faster than the slowest parser."
-                    echo ""
-                    echo '```'
+                  for project in symfony magento moodle; do
+                    data=$(find durations -name "single-*-$project.txt" -exec cat {} +)
+                    max=$(printf '%s\n' "$data" | sort -t'|' -k2 -nr | head -1 | cut -d'|' -f2)
                     {
-                      printf 'Rank|Parser|Avg (5 runs)|Peak mem|vs slowest\n'
-                      rank=0
-                      printf '%s\n' "$data" | sort -t'|' -k2 -nr | while IFS='|' read -r name ms mem; do
-                        rank=$((rank + 1))
-                        ratio=$(awk -v m="$max" -v x="$ms" 'BEGIN{printf "%.1fx", m/x}')
-                        printf '%s|%s|%s ms|%s MB|%s\n' "$rank" "$name" "$ms" "$mem" "$ratio"
-                      done
-                    } | column -t -s'|' -o ' | ' -R 1,3,4,5
-                    echo '```'
-                  } | tee -a "$GITHUB_STEP_SUMMARY"
+                      echo "## Benchmark results - single core, $project"
+                      echo ""
+                      echo "Average wall-clock time over 5 runs, each parser pinned to **one CPU core** (\`taskset -c 0\`), parsing the full \`$project\` corpus (tests pruned). \"Peak mem\" is the peak resident set size of a single run. Slowest first; \"vs slowest\" is how many times faster than the slowest parser."
+                      echo ""
+                      echo '```'
+                      {
+                        printf 'Rank|Parser|Avg (5 runs)|Peak mem|vs slowest\n'
+                        rank=0
+                        printf '%s\n' "$data" | sort -t'|' -k2 -nr | while IFS='|' read -r name ms mem; do
+                          rank=$((rank + 1))
+                          ratio=$(awk -v m="$max" -v x="$ms" 'BEGIN{printf "%.1fx", m/x}')
+                          printf '%s|%s|%s ms|%s MB|%s\n' "$rank" "$name" "$ms" "$mem" "$ratio"
+                        done
+                      } | column -t -s'|' -o ' | ' -R 1,3,4,5
+                      echo '```'
+                      echo ""
+                    } | tee -a "$GITHUB_STEP_SUMMARY"
+                  done
 
     summary-all-cores:
         runs-on: ubuntu-latest
         needs:
-            - nikic-php-parser
             - rector-php-parser-in-go
             - mago-syntax
             - rector-php-parser-in-rust
@@ -443,24 +361,27 @@ jobs:
                   merge-multiple: true
                   path: durations
 
-            - name: Render all-core table
+            - name: Render all cores tables
               run: |
-                  data=$(find durations -name 'multi-*.txt' -exec cat {} +)
-                  max=$(printf '%s\n' "$data" | sort -t'|' -k2 -nr | head -1 | cut -d'|' -f2)
-                  {
-                    echo "## Benchmark results — all cores"
-                    echo ""
-                    echo "Average wall-clock time over 5 runs with **all runner cores available** (no pinning), parsing the full Laravel framework corpus (\`src/\` + all Composer \`vendor/\` dependencies). \"Peak mem\" is the peak resident set size of a single run. Only multi-threaded parsers (mago-syntax parallel, rectorphp/php-parser-in-rust parallel, TomasVotruba/php-parser-in-blood parallel) gain here; single-threaded parsers match their single-core number. Slowest first; \"vs slowest\" is how many times faster than the slowest parser."
-                    echo ""
-                    echo '```'
+                  for project in symfony magento moodle; do
+                    data=$(find durations -name "multi-*-$project.txt" -exec cat {} +)
+                    max=$(printf '%s\n' "$data" | sort -t'|' -k2 -nr | head -1 | cut -d'|' -f2)
                     {
-                      printf 'Rank|Parser|Avg (5 runs)|Peak mem|vs slowest\n'
-                      rank=0
-                      printf '%s\n' "$data" | sort -t'|' -k2 -nr | while IFS='|' read -r name ms mem; do
-                        rank=$((rank + 1))
-                        ratio=$(awk -v m="$max" -v x="$ms" 'BEGIN{printf "%.1fx", m/x}')
-                        printf '%s|%s|%s ms|%s MB|%s\n' "$rank" "$name" "$ms" "$mem" "$ratio"
-                      done
-                    } | column -t -s'|' -o ' | ' -R 1,3,4,5
-                    echo '```'
-                  } | tee -a "$GITHUB_STEP_SUMMARY"
+                      echo "## Benchmark results - all cores, $project"
+                      echo ""
+                      echo "Average wall-clock time over 5 runs with **all runner cores available** (no pinning), parsing the full \`$project\` corpus (tests pruned). \"Peak mem\" is the peak resident set size of a single run. Only multi-threaded parsers gain here; single-threaded parsers match their single-core number. Slowest first; \"vs slowest\" is how many times faster than the slowest parser."
+                      echo ""
+                      echo '```'
+                      {
+                        printf 'Rank|Parser|Avg (5 runs)|Peak mem|vs slowest\n'
+                        rank=0
+                        printf '%s\n' "$data" | sort -t'|' -k2 -nr | while IFS='|' read -r name ms mem; do
+                          rank=$((rank + 1))
+                          ratio=$(awk -v m="$max" -v x="$ms" 'BEGIN{printf "%.1fx", m/x}')
+                          printf '%s|%s|%s ms|%s MB|%s\n' "$rank" "$name" "$ms" "$mem" "$ratio"
+                        done
+                      } | column -t -s'|' -o ' | ' -R 1,3,4,5
+                      echo '```'
+                      echo ""
+                    } | tee -a "$GITHUB_STEP_SUMMARY"
+                  done

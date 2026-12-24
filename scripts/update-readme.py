@@ -29,6 +29,9 @@ TOOL_META = {
     "rector": ("Rector", "https://github.com/rectorphp/rector"),
 }
 
+# parser benchmark corpora, one README table each
+PARSER_PROJECTS = ["symfony", "magento", "moodle"]
+
 
 def replace_region(text, marker_id, body):
     """Swap the content between the AUTO:<marker_id> start/end comments for body."""
@@ -78,10 +81,10 @@ def static_table(rows):
     return "\n".join(out)
 
 
-def read_durations(durations_dir, prefix):
-    """Read single-*.txt / multi-*.txt fragments into [(name, ms, mem_mb)] lists."""
+def read_durations(durations_dir, prefix, project):
+    """Read single-*-<project>.txt / multi-*-<project>.txt fragments into [(name, ms, mem_mb)] lists."""
     entries = []
-    for path in sorted(glob.glob(os.path.join(durations_dir, f"{prefix}-*.txt"))):
+    for path in sorted(glob.glob(os.path.join(durations_dir, f"{prefix}-*-{project}.txt"))):
         for line in open(path, encoding="utf-8"):
             line = line.strip()
             if not line:
@@ -131,15 +134,16 @@ def main():
     php56 = [r for r in static_rows if re.match(r"Laravel 5\.", r["project"])]
     php84 = [r for r in static_rows if r not in php74 and r not in php56]
 
-    single = read_durations(args.durations, "single")
-    multi = read_durations(args.durations, "multi")
+    single = {p: read_durations(args.durations, "single", p) for p in PARSER_PROJECTS}
+    multi = {p: read_durations(args.durations, "multi", p) for p in PARSER_PROJECTS}
 
     text = open(args.readme, encoding="utf-8").read()
     text = replace_region(text, "static-php84", static_table(php84))
     text = replace_region(text, "static-php74", static_table(php74))
     text = replace_region(text, "static-php56", static_table(php56))
     text = replace_region(text, "versions", versions_table(versions))
-    text = replace_region(text, "parser-all", parser_table(multi))
+    for project in PARSER_PROJECTS:
+        text = replace_region(text, f"parser-{project}", parser_table(multi[project]))
     open(args.readme, "w", encoding="utf-8").write(text)
 
     record = {
@@ -148,8 +152,11 @@ def main():
         "versions": {k: versions[k]["version"] for k in versions},
         "static": static_rows,
         "parsers": {
-            "single": [{"parser": n, "ms": ms, "mem_mb": mem} for n, ms, mem in single],
-            "all": [{"parser": n, "ms": ms, "mem_mb": mem} for n, ms, mem in multi],
+            p: {
+                "single": [{"parser": n, "ms": ms, "mem_mb": mem} for n, ms, mem in single[p]],
+                "all": [{"parser": n, "ms": ms, "mem_mb": mem} for n, ms, mem in multi[p]],
+            }
+            for p in PARSER_PROJECTS
         },
     }
     history = []
