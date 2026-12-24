@@ -1,6 +1,6 @@
 # no tagged release yet, pinned to a commit
 REPO = https://github.com/TomasVotruba/php-parser-in-blood
-REV = bc0d1a2894add3597f6bae1c87e764b6a74ee852
+REV = 87f65d180e53440b25534c549fb6b8ca86e29d8b
 BIN = ./php-parser-in-blood/php_parser
 
 build:
