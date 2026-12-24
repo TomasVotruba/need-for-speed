@@ -11,7 +11,7 @@ build:
 	php-parser-in-blood/tools/build-release.sh php-parser-in-blood/php_parser
 
 run:
-	time $(BIN) bench ../laravel
+	time $(BIN) bench ../corpus
 
 dump:
 	$(BIN) ../sample-class.php
